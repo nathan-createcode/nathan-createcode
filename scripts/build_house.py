@@ -496,22 +496,36 @@ def taps():
     q.rect(1, 34, 48, 13, H("b8654a")); q.rect(1, 34, 48, 2, H("e09068")); q.rect(1, 45, 48, 2, H("7d3f38"))
     w.put(q.outline(), xs[0] - 25, base)
     # 2. finance: measured out, so the water draws its own bar chart
-    k = Spr(50, 47)
-    k.rect(3, 1, 44, 5, STEEL[2]); k.rect(3, 1, 44, 1, STEEL[4]); k.rect(3, 5, 44, 1, STEEL[0]); k.rect(5, 3, 40, 1, G1)   # shares the water out
-    for i, lv in enumerate((8, 14, 20, 27)):
-        x = 4 + i * 11
-        k.rect(x + 3, 6, 3, 2, STEEL[1])
-        k.rect(x, 9, 9, 31, H("33415e")); k.rect(x, 9, 9, 1, GLASS[2]); k.rect(x, 9, 1, 31, GLASS[2]); k.rect(x + 8, 9, 1, 31, GLASS[1])
-        fill(k, x + 1, 40 - lv, 7, lv)
-        for y in range(14, 40, 5):
-            k.rect(x + 5, y, 3, 1, CREAM[3])
-        k.rect(x + 2, 11, 1, 26, (255, 255, 255) if i == 3 else H("dfe8f4"))
-    k.rect(1, 40, 48, 3, WOOD[4]); k.rect(1, 42, 48, 2, WOOD[1]); k.rect(4, 44, 4, 3, WOOD[2]); k.rect(42, 44, 4, 3, WOOD[2])
-    w.put(k.outline(), xs[1] - 25, base)
-    # 3. operations: the water is over the red line, so the lamp is on
+    def books(t):                                               # no two months alike: every tube goes its own way
+        t = t + .46                                             # start on an uneven month
+        lv = []
+        for a_, b_, c_, p1, p2, p3 in ((13, 6, 3, .10, .55, .20), (16, 5, 5, .62, .15, .70), (15, 7, 4, .35, .80, .05), (18, 5, 4, .85, .40, .50)):
+            v = a_ + b_ * np.sin(TAU * (t + p1)) + c_ * np.sin(TAU * (2 * t + p2)) + 2 * np.sin(TAU * (3 * t + p3))
+            lv.append(int(np.clip(round(v), 3, 28)))
+        return lv
+    def tubes(t):
+      k = Spr(50, 47)
+      k.rect(3, 1, 44, 5, STEEL[2]); k.rect(3, 1, 44, 1, STEEL[4]); k.rect(3, 5, 44, 1, STEEL[0]); k.rect(5, 3, 40, 1, G1)   # shares the water out
+      for i, lv in enumerate(books(t)):
+          x = 4 + i * 11
+          k.rect(x + 3, 6, 3, 2, STEEL[1])
+          k.rect(x, 9, 9, 31, H("33415e")); k.rect(x, 9, 9, 1, GLASS[2]); k.rect(x, 9, 1, 31, GLASS[2]); k.rect(x + 8, 9, 1, 31, GLASS[1])
+          fill(k, x + 1, 40 - lv, 7, lv)
+          for y in range(9, 40 - lv):                             # a thread of water keeps coming in
+              k.rect(x + 4, y, 1, 1, G2 if (y - int(round(t * 56)) * 2) % 8 < 5 else G1)
+          for y in range(14, 40, 5):
+              k.rect(x + 5, y, 3, 1, CREAM[3])
+          k.rect(x + 2, 11, 1, 26, (255, 255, 255) if i == 3 else H("dfe8f4"))
+      k.rect(1, 40, 48, 3, WOOD[4]); k.rect(1, 42, 48, 2, WOOD[1]); k.rect(4, 44, 4, 3, WOOD[2]); k.rect(42, 44, 4, 3, WOOD[2])
+      return k.outline(), xs[1] - 25, base
+    w.actor(tubes)
+    w.shadow |= ((w.xx - xs[1] - 2) / 25.) ** 2 + ((w.yy - base + 1) / 6.) ** 2 < 1
+    # 3. operations: water climbs, passes the red line, the lamp comes on, it drains, again
+    def level(t):
+        ease = lambda v: v * v * (3 - 2 * v)
+        return int(round(5 + 22 * (ease(t / .62) if t < .62 else 1 if t < .84 else 1 - ease((t - .84) / .16))))
     def watch(t):
-        u = .5 - .5 * np.cos(TAU * t)
-        lv = int(round(24 + 3 * u))
+        lv = level(t)
         b = Spr(50, 52)
         b.rect(5, 12, 30, 34, H("33415e")); fill(b, 7, 45 - lv, 26, lv)
         b.rect(5, 12, 2, 34, GLASS[2]); b.rect(33, 12, 2, 34, GLASS[1]); b.rect(9, 15, 2, 26, H("dfe8f4")); b.rect(4, 10, 32, 2, STEEL[3]); b.rect(17, 9, 6, 3, STEEL[1])
@@ -519,7 +533,7 @@ def taps():
             b.rect(x, 24, 3, 2, H("ff5a4e")); b.lit[24:26, x:x + 3] = H("ff5a4e")
         b.rect(3, 45, 34, 4, STEEL[2]); b.rect(3, 45, 34, 1, STEEL[4]); b.rect(5, 49, 4, 2, STEEL[0]); b.rect(31, 49, 4, 2, STEEL[0])
         b.rect(41, 21, 2, 28, STEEL[3]); b.rect(38, 48, 8, 3, STEEL[1]); b.rect(35, 24, 6, 2, STEEL[2])                 # lamp post, wired to the line
-        b.rect(38, 18, 8, 3, STEEL[1]); on, rays = True, int(t * 40) % 10 < 6
+        b.rect(38, 18, 8, 3, STEEL[1]); on, rays = lv > 21, int(round(t * 56)) % 6 < 4
         b.rect(39, 11, 6, 7, H("ff5a4e") if on else H("7d3038")); b.rect(40, 10, 4, 1, H("ff8a78") if on else H("7d3038")); b.rect(40, 12, 1, 3, H("ffe0d0") if on else H("b05a58"))
         b.outline()
         if on:
@@ -529,7 +543,6 @@ def taps():
         return b, xs[2] - 20, base
     w.actor(watch)
     w.shadow |= ((w.xx - xs[2] - 4) / 24.) ** 2 + ((w.yy - base + 1) / 6.) ** 2 < 1
-    w.light(xs[2] + 22, base - 38, 30, (1.0, .36, .3), .7, .05, 1.2)
     # 4. marketing: an advert everybody knows, with glass letters that fill with gold
     SALE = (("..########", ".#########", "###.......", "###.......", "###.......", "#########.", "##########", ".#########", ".......###", ".......###", ".......###", "#########.", "########.."),
             ("...####...", "..######..", ".###..###.", "###....###", "###....###", "###....###", "##########", "##########", "###....###", "###....###", "###....###", "###....###", "###....###"),
@@ -566,18 +579,20 @@ def taps():
     w.actor(still(me(), 120, 230)).actor(kitty(140, 230))
 
     def stream(f, em, t):                                       # gold keeps running into every use
-        u = .5 - .5 * np.cos(TAU * t)
-        for x, y1 in zip(xs, (base - 17, 106, base - 7 - int(round(24 + 3 * u)), 106)):
+        if level(t) > 21:                                       # red light on the wall round the lamp
+            m = np.clip(1 - np.hypot(w.xx - xs[2] - 22, w.yy - base + 38) / 24., 0, 1) * ((w.z == 0) | (w.z == base))
+            f[:] = np.clip(f + (np.ceil(m * 5) / 5)[..., None] * np.array((78, 14, 12)), 0, 255)
+        for x, y1 in zip(xs, (base - 17, 106, base - 7 - level(t), 106)):
             for y in range(109, y1):
                 if w.z[y, x] == 0 or x in (xs[0], xs[2], xs[3]):
-                    f[y, x - 1:x + 2] = G2 if (y - int(round(t * 40)) * 2) % 8 < 5 else G1
+                    f[y, x - 1:x + 2] = G2 if (y - int(round(t * 56)) * 2) % 8 < 5 else G1
         r = np.random.RandomState(4)
         for i in range(6):                                      # drops landing on the soil
             v = (t * 4 + r.rand()) % 1
             if v < .5:
                 f[base - 17 - int(v * 6), xs[0] + r.choice([-1, 1]) * (2 + int(v * 8))] = G2
     w.fx.append(stream)
-    save_room(f"{OUT}/9-taps.webp", w, 40, 120)
+    save_room(f"{OUT}/9-taps.webp", w, 56, 120)
 
 
 def door():
