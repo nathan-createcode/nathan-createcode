@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
 <title>Pipeline Snake · Nathan Maulana Achmadi</title>
 <meta name="description" content="A small village snake game about data pipelines by Nathan Maulana Achmadi.">
 <style>
@@ -14,58 +15,107 @@
     --pixel: "Jersey 10", ui-monospace, monospace; --mono: "Jersey 10", ui-monospace, monospace;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; min-height: 100%; }
+  /* The whole game always fits the window: nothing scrolls, the board takes the room that is left. */
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
   body {
-    background: var(--bg);
-    color: var(--text); font-family: var(--mono);
-    display: flex; justify-content: center; padding: 20px 14px 40px;
+    position: fixed; inset: 0; height: 100vh; height: 100dvh;
+    background: var(--bg); color: var(--text); font-family: var(--mono);
+    display: flex; justify-content: center; align-items: center;
+    padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
   }
-  .cabinet { width: min(100%, 672px); background: #171b2b; border: 6px solid #8a5a48; outline: 3px solid #2a2c45; padding: 18px 18px 14px; }
-  .titlebar { display: flex; justify-content: flex-end; padding: 0 2px; margin-bottom: -34px; position: relative; z-index: 1; }
+  .cabinet { position: relative; width: min(100%, 672px); height: 100%; background: #171b2b; border: 5px solid #8a5a48; outline: 3px solid #2a2c45; padding: 10px; }
+  .inner {
+    height: 100%; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto;
+    grid-template-areas: "head" "hud" "stage" "pad" "legend" "keys" "foot";
+  }
+  .titlebar { position: absolute; top: 10px; right: 10px; z-index: 1; }
   .titlebar .dot, .titlebar .path { display: none; }
+  button { touch-action: manipulation; }
   .titlebar button {
     background: var(--panel); border: 1px solid var(--line2); color: var(--dim); border-radius: 0;
     font: inherit; font-size: 18px; padding: 4px 12px; cursor: pointer;
   }
   .titlebar button:hover { color: var(--text); }
-  h1 { font-family: var(--pixel); font-weight: 400; font-size: 45px; line-height: 1; margin: 0; }
-  .tag { color: var(--dim); font-size: 21px; margin: 4px 0 16px; }
+  .head { grid-area: head; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: clamp(28px, 5vmin, 42px); line-height: 1; margin: 0; }
+  .tag { color: var(--dim); font-size: 19px; line-height: 1.1; margin: 4px 0 0; }
 
-  .hud { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .hud { grid-area: hud; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .stat {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 0; padding: 9px 10px 10px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 0; padding: 6px 8px 7px;
     min-width: 0;
   }
-  .stat .k { font-size: 18px; color: var(--dim); line-height: 1; }
-  .stat .v { font-family: var(--pixel); font-size: 30px; line-height: 1; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bar { height: 4px; background: #3a4260; border-radius: 0; margin-top: 8px; overflow: hidden; }
+  .stat .k { font-size: 17px; color: var(--dim); line-height: 1; }
+  .stat .v { font-family: var(--pixel); font-size: clamp(21px, 4.4vmin, 30px); line-height: 1; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 4px; background: #3a4260; border-radius: 0; margin-top: 5px; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0%; background: var(--accent); border-radius: 0; transition: width .2s;  }
   #layer { color: var(--accent); }
   #mult { color: var(--gold); }
 
-  .screen { position: relative; border: 6px solid #5f3a3c; background: #7a4a42; }
-  canvas { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; touch-action: none; cursor: pointer; image-rendering: pixelated; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 14px 2px 4px; font-size: 20px; color: var(--dim); }
+  .stage { grid-area: stage; min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }
+  .screen { position: relative; width: min(100%, 60vh); width: min(100cqw, 100cqh); aspect-ratio: 1 / 1; border: 5px solid #5f3a3c; background: #7a4a42; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; image-rendering: pixelated; }
+  .legend { grid-area: legend; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 18px; line-height: 1.1; color: var(--dim); }
   .chip { display: inline-flex; align-items: center; gap: 6px; }
+  .chip { white-space: pre; gap: 0; } .chip i { margin-right: 6px; } .chip b, .foot b { font-weight: 400; } .chip u, .chip s { text-decoration: none; } .chip u { margin-left: 5px; } .chip em { display: none; font-style: normal; }
   .chip i { width: 27px; height: 27px; display: inline-block; background: url("crops.png"); image-rendering: pixelated; }
-  .keys { font-size: 18px; color: var(--faint); margin: 8px 2px 0; line-height: 1.7; }
+  .keys { grid-area: keys; font-size: 18px; color: var(--faint); line-height: 1.6; }
   .keys kbd {
     font-family: var(--mono); font-size: 18px; color: var(--text); background: var(--panel2);
     border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 0; padding: 0 5px;
   }
-  .foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 18px; color: var(--dim); flex-wrap: wrap; }
+  .foot { grid-area: foot; display: flex; justify-content: space-between; gap: 2px 12px; padding-top: 7px; border-top: 1px solid var(--line); font-size: 18px; color: var(--dim); flex-wrap: wrap; }
   .foot a { color: var(--accent); text-decoration: none; }
   .foot a:hover { text-decoration: underline; }
 
-  .pad { display: none; grid-template-columns: repeat(3, 58px); gap: 8px; justify-content: center; margin-top: 14px; }
+  .pad {
+    grid-area: pad; display: none; gap: 6px; justify-content: center;
+    grid-template-columns: repeat(3, minmax(0, 84px)); grid-template-areas: ". up run" "left down right";
+  }
   .pad button {
-    height: 50px; background: var(--panel2); color: var(--text); border: 1px solid var(--line2);
-    border-bottom-width: 3px; border-radius: 0; font-size: 18px; cursor: pointer;
+    height: clamp(40px, 7.4vh, 56px); background: var(--panel2); color: var(--text); border: 1px solid var(--line2);
+    border-bottom-width: 3px; border-radius: 0; font-size: 20px; padding: 0; cursor: pointer;
   }
   .pad button:active { transform: translateY(2px); border-bottom-width: 1px; background: #1c2530; }
-  .pad .blank { visibility: hidden; }
+  .pad button { display: grid; place-items: center; } .pad svg { fill: currentColor; shape-rendering: crispEdges; display: block; }
+  .pad .i-play { color: #78dc82; } .pad .i-pause { display: none; } .playing .i-play { display: none; } .playing .i-pause { display: block; }
+  .pad .blank { display: none; }
+  .pad [data-d="up"] { grid-area: up; } .pad [data-d="down"] { grid-area: down; }
+  .pad [data-d="left"] { grid-area: left; } .pad [data-d="right"] { grid-area: right; } .pad [data-d="pause"] { grid-area: run; }
   @media (hover: none) and (pointer: coarse) { .pad { display: grid; } .keys { display: none; } }
-  @media (max-width: 520px) { .hud { grid-template-columns: repeat(2, 1fr); } }
+
+  /* Wide windows: the board fills the height and everything else moves beside it. */
+  @media (min-aspect-ratio: 11/10) {
+    .cabinet { --side: clamp(190px, 27vw, 330px); width: min(100%, calc(100vh + var(--side) - 16px)); width: min(100%, calc(100dvh + var(--side) - 16px)); }
+    .inner {
+      column-gap: 14px; grid-template-columns: minmax(0, 1fr) var(--side);
+      grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+      grid-template-areas: "stage head" "stage hud" "stage legend" "stage keys" "stage pad" "stage foot";
+    }
+    .hud { grid-template-columns: repeat(2, 1fr); }
+    .legend { flex-direction: column; flex-wrap: nowrap; padding-top: 4px; }
+    .pad { align-content: end; }
+  }
+
+  /* Phones: shorter notes, bigger board. */
+  @media (max-width: 480px) and (max-aspect-ratio: 11/10) {
+    .titlebar { top: 8px; right: 8px; } .titlebar button { font-size: 16px; padding: 1px 9px; }
+    .cabinet { padding: 8px; } .inner { gap: 6px; }
+    .legend { justify-content: space-between; gap: 2px 4px; } .chip s, .foot b { display: none; } .chip em { display: inline; }
+    .chip { display: grid; grid-template-columns: 27px auto; column-gap: 4px; align-items: center; font-size: 16px; line-height: 1; }
+    .chip i { grid-row: 1 / 3; margin: 0; } .chip b { align-self: end; color: var(--text); } .chip u { margin: 0; align-self: start; }
+    .foot { padding-top: 5px; }
+  }
+  @media (max-width: 350px) { .stat { padding: 5px 5px 6px; } .stat .v { font-size: 19px; } }
+
+  /* Short windows: keep the board and the controls, drop the extras. */
+  @media (max-aspect-ratio: 11/10) and (max-height: 760px) { .tag { display: none; } }
+  @media (max-aspect-ratio: 11/10) and (max-height: 600px) { .legend, .foot { display: none; } }
+  @media (min-aspect-ratio: 11/10) and (max-height: 620px) { .keys { display: none; } .legend { font-size: 17px; } }
+  @media (min-aspect-ratio: 11/10) and (max-height: 500px) { .tag, .legend, .foot { display: none; } .titlebar button { font-size: 16px; padding: 1px 8px; } }
+  @media (min-aspect-ratio: 11/10) and (max-height: 330px) { .stat .bar { display: none; } h1 { font-size: 24px; } }
 </style>
 </head>
 <body>
@@ -79,8 +129,10 @@
   </div>
 
   <div class="inner">
-    <h1>Pipeline Snake</h1>
-    <div class="tag">Harvest raw data and grow it into gold.</div>
+    <header class="head">
+      <h1>Pipeline Snake</h1>
+      <div class="tag">Harvest raw data and grow it into gold.</div>
+    </header>
 
     <section class="hud" aria-live="polite">
       <div class="stat"><div class="k">Score</div><div class="v" id="score">0</div></div>
@@ -89,20 +141,20 @@
       <div class="stat"><div class="k">Combo</div><div class="v" id="mult">x1</div><div class="bar"><i id="multbar" style="background:var(--gold)"></i></div></div>
     </section>
 
-    <div class="screen"><canvas id="game" width="600" height="600" aria-label="Pipeline Snake game board"></canvas></div>
+    <div class="stage"><div class="screen"><canvas id="game" width="600" height="600" aria-label="Pipeline Snake game board"></canvas></div></div>
 
     <div class="pad" aria-label="Direction buttons">
-      <button class="blank" tabindex="-1"></button><button data-d="up" aria-label="Up">▲</button><button class="blank" tabindex="-1"></button>
-      <button data-d="left" aria-label="Left">◀</button><button data-d="pause" aria-label="Start or pause">⏯</button><button data-d="right" aria-label="Right">▶</button>
-      <button class="blank" tabindex="-1"></button><button data-d="down" aria-label="Down">▼</button><button class="blank" tabindex="-1"></button>
+      <button class="blank" tabindex="-1"></button><button data-d="up" aria-label="Up"><svg viewBox="0 0 12 6" width="24" height="12" aria-hidden="true"><path d="M5 0h2v1h-2zM4 1h4v1h-4zM3 2h6v1h-6zM2 3h8v1h-8zM1 4h10v1h-10zM0 5h12v1h-12z"/></svg></button><button class="blank" tabindex="-1"></button>
+      <button data-d="left" aria-label="Left"><svg viewBox="0 0 6 12" width="12" height="24" aria-hidden="true"><path d="M5 0h1v1h-1zM4 1h2v1h-2zM3 2h3v1h-3zM2 3h4v1h-4zM1 4h5v1h-5zM0 5h6v1h-6zM0 6h6v1h-6zM1 7h5v1h-5zM2 8h4v1h-4zM3 9h3v1h-3zM4 10h2v1h-2zM5 11h1v1h-1z"/></svg></button><button data-d="pause" aria-label="Start or pause"><svg class="i-play" viewBox="0 0 10 10" width="20" height="20" aria-hidden="true"><path d="M0 0h2v1h-2zM0 1h4v1h-4zM0 2h6v1h-6zM0 3h8v1h-8zM0 4h10v1h-10zM0 5h10v1h-10zM0 6h8v1h-8zM0 7h6v1h-6zM0 8h4v1h-4zM0 9h2v1h-2z"/></svg><svg class="i-pause" viewBox="0 0 8 10" width="16" height="20" aria-hidden="true"><path d="M0 0h3v1h-3zM5 0h3v1h-3zM0 1h3v1h-3zM5 1h3v1h-3zM0 2h3v1h-3zM5 2h3v1h-3zM0 3h3v1h-3zM5 3h3v1h-3zM0 4h3v1h-3zM5 4h3v1h-3zM0 5h3v1h-3zM5 5h3v1h-3zM0 6h3v1h-3zM5 6h3v1h-3zM0 7h3v1h-3zM5 7h3v1h-3zM0 8h3v1h-3zM5 8h3v1h-3zM0 9h3v1h-3zM5 9h3v1h-3z"/></svg></button><button data-d="right" aria-label="Right"><svg viewBox="0 0 6 12" width="12" height="24" aria-hidden="true"><path d="M0 0h1v1h-1zM0 1h2v1h-2zM0 2h3v1h-3zM0 3h4v1h-4zM0 4h5v1h-5zM0 5h6v1h-6zM0 6h6v1h-6zM0 7h5v1h-5zM0 8h4v1h-4zM0 9h3v1h-3zM0 10h2v1h-2zM0 11h1v1h-1z"/></svg></button>
+      <button class="blank" tabindex="-1"></button><button data-d="down" aria-label="Down"><svg viewBox="0 0 12 6" width="24" height="12" aria-hidden="true"><path d="M0 0h12v1h-12zM1 1h10v1h-10zM2 2h8v1h-8zM3 3h6v1h-6zM4 4h4v1h-4zM5 5h2v1h-2z"/></svg></button><button class="blank" tabindex="-1"></button>
     </div>
 
     <div class="legend">
-      <span class="chip"><i style="background-position:-0px 0"></i>CSV +1</span>
-      <span class="chip"><i style="background-position:-27px 0"></i>JSON +1</span>
-      <span class="chip"><i style="background-position:-54px 0"></i>API +2</span>
-      <span class="chip"><i style="background-position:-81px 0"></i>BATCH +5, be quick</span>
-      <span class="chip"><i style="background-position:-108px 0"></i>NULL ends the run</span>
+      <span class="chip"><i style="background-position:-0px 0"></i><b>CSV</b><u>+1</u></span>
+      <span class="chip"><i style="background-position:-27px 0"></i><b>JSON</b><u>+1</u></span>
+      <span class="chip"><i style="background-position:-54px 0"></i><b>API</b><u>+2</u></span>
+      <span class="chip"><i style="background-position:-81px 0"></i><b>BATCH</b><u>+5<s>, be quick</s></u></span>
+      <span class="chip"><i style="background-position:-108px 0"></i><b>NULL</b><u><s>ends the run</s><em>avoid</em></u></span>
     </div>
     <div class="keys">
       <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> / <kbd>WASD</kbd> move · <kbd>Space</kbd> run / pause · <kbd>M</kbd> sound ·
@@ -110,7 +162,7 @@
     </div>
 
     <div class="foot">
-      <span>Made by Nathan Maulana Achmadi</span>
+      <span><b>Made by </b>Nathan Maulana Achmadi</span>
       <a href="https://github.com/nathan-createcode">← back to GitHub</a>
     </div>
   </div>
@@ -126,6 +178,7 @@
   const LOGICAL = 600;
   const N = 25;               // cells per side
   const C = LOGICAL / N;      // cell size (25px)
+  const GO = window.matchMedia('(hover: none) and (pointer: coarse)').matches ? 'Tap' : 'Press space';
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function fitCanvas() {
@@ -560,13 +613,13 @@ const hop = Math.round((1 + Math.sin(t / 220 + it.x)) * .8) * 3, z = Math.round(
       panel([
         { text: 'Pipeline Snake', y: 230, font: '60px "Jersey 10"', color: '#e6edf3', glow: '#0a141b' },
         { text: 'Harvest the data. Avoid the NULL bugs.', y: 290, font: '30px "Jersey 10"', color: '#b0c6c8' },
-        { text: blink ? 'Press space or tap to start' : '', y: 380, font: '30px "Jersey 10"', color: '#78dc82', glow: '#78dc82' },
+        { text: blink ? GO + ' to start' : '', y: 380, font: '30px "Jersey 10"', color: '#78dc82', glow: '#78dc82' },
         { text: 'Best  ' + best, y: 430, font: '30px "Jersey 10"', color: '#ffd25a' },
       ]);
     } else if (state === 'paused') {
       panel([
         { text: 'Paused', y: 270, font: '45px "Jersey 10"', color: '#e6edf3', glow: '#0a141b' },
-        { text: blink ? 'Press space to continue' : '', y: 322, font: '30px "Jersey 10"', color: '#78dc82' },
+        { text: blink ? GO + ' to continue' : '', y: 322, font: '30px "Jersey 10"', color: '#78dc82' },
       ]);
     } else if (state === 'over') {
       const secs = ((endedAt - startedAt) / 1000).toFixed(1);
@@ -579,13 +632,14 @@ const hop = Math.round((1 + Math.sin(t / 220 + it.x)) * .8) * 3, z = Math.round(
         { text: 'Reached  ' + LAYERS[layerIdx].name, y: 356, font: '30px "Jersey 10"', color: LAYERS[layerIdx].glow },
         { text: 'Time  ' + secs + 's', y: 388, font: '30px "Jersey 10"' },
         { text: deathReason.record ? 'New best!' : '', y: 430, font: '30px "Jersey 10"', color: '#ffd25a', glow: '#ffd25a' },
-        { text: blink ? 'Press space to try again' : '', y: 480, font: '30px "Jersey 10"', color: '#78dc82', glow: '#78dc82' },
+        { text: blink ? GO + ' to try again' : '', y: 480, font: '30px "Jersey 10"', color: '#78dc82', glow: '#78dc82' },
       ]);
     }
   }
 
   // ---------- main loop ----------
   function frame(t) {
+    document.body.classList.toggle('playing', state === 'running');
     const dt = Math.min((t - (lastTime || t)) / 1000, 0.05);
     lastTime = t;
 
