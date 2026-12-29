@@ -32,6 +32,7 @@ class Floor(World):
         self.const = np.zeros((h, W), bool)                 # pixels that ignore the room light
         self.top = BAND + wall                              # where wall meets floor
         if title is not None:
+            self.paper = [H(c) for c in PAPER[paper]]
             self._shell()
             self._room(paper, wall)
             self._band(title, lines)
@@ -88,20 +89,43 @@ class Floor(World):
         g[y1:y1 + 3, X0:X1] = WOOD[1]
         self.inside[BAND:self.h, X0:X1] = True
 
+    def slab(self, y=0):
+        """The concrete floor between two storeys. It sticks out past the brick."""
+        a, b = 2, 280
+        r = np.random.RandomState(3)
+        for k, c in enumerate(("e2e6ea", "bcc3cd", "b2b9c5", "aeb5c1", "a2a9b7", "7c8398", "2a2c45")):
+            self.g[y + k, a:b] = H(c)
+        for _ in range(60):
+            x, k = r.randint(a + 1, b - 1), r.randint(1, 5)
+            self.g[y + k, x] = H("949cab") if r.rand() < .6 else H("cbd1d8")
+        for x in range(a + 46, b, 58):                         # casting joints
+            self.g[y + 1:y + 6, x] = H("8a91a3")
+        self.g[y:y + 7, a] = self.g[y:y + 7, b - 1] = INK
+        self.inside[y:y + 7, a:b] = self.const[y:y + 7, a:b] = True
+        for k in range(7, 10):                                 # its shadow on the wall below
+            row = self.g[y + k, X0 - 7:X1 + 7]
+            self.g[y + k, X0 - 7:X1 + 7] = (row * (.45 + .15 * (k - 7))).astype(np.uint8)
+        return self
+
     def _band(self, title, lines):
+        """The story, painted high on the wall of the room itself."""
         g = self.g
-        g[0:BAND, X0:X1] = H("171b2b")
-        for y, c in ((0, WOOD[4]), (1, WOOD[2]), (2, WOOD[1]), (3, INK), (BAND - 4, INK), (BAND - 3, WOOD[3]), (BAND - 2, WOOD[1]), (BAND - 1, INK)):
-            g[y, X0:X1] = c
+        tone = np.array(self.paper)
+        for x in range(X0, X1):
+            g[0:BAND, x] = (tone[(x - X0) // 7 % 2] * .42).astype(np.uint8)
+        for y, c in ((BAND - 3, WOOD[3]), (BAND - 2, WOOD[1]), (BAND - 1, WOOD[0])):
+            g[y, X0:X1] = c                                    # picture rail
+        self.const[7:BAND - 3, X0:X1] = True
+        self.inside[:BAND, X0:X1] = True
+        self.slab()
         im = Image.fromarray(g)
         d = ImageDraw.Draw(im); d.fontmode = "1"
         assert tw(title, True) <= X1 - X0 - 14, title
-        write(d, X0 + 9, 4, title, True, TEXT)
+        write(d, X0 + 9, 7, title, True, TEXT)
         for i, t in enumerate(lines):
             assert tw(t) <= X1 - X0 - 14, t
-            write(d, X0 + 9, 22 + i * 10, t, False, SOFT)
+            write(d, X0 + 9, 24 + i * 10, t, False, H("d3d8ea"))
         g[:] = np.asarray(im)
-        self.const[4:BAND - 4, X0:X1] = True
 
     def _rain(self, f, em, t):
         r = np.random.RandomState(9)
@@ -260,20 +284,28 @@ def _boxed(s):
     return o.outline()
 
 
-def openbox(name, size=22):
-    """A logo tile sticking out of a freshly opened cardboard box."""
-    w = size + 12
-    s = Spr(w + 6, size + 28)
-    cx = s.w // 2
-    s.frame(cx - size // 2 - 3, 2, size + 6, size + 6, WOOD[1], CREAM[3])
+def parcel(name, size=22):
+    """A delivered box, still sealed: logo sticker on the front, tape over the top."""
+    w, top, front = 46, 13, 32
+    s = Spr(w + 2, top + front + 2)
+    c = [H("7a4f38"), H("a87850"), H("bf8f5e"), H("d9ae78")]
+    s.rect(1, 1, w, top, c[3]); s.rect(1, 1, w, 1, H("eccb98")); s.rect(1, top + 1, w, front, c[2])
+    s.rect(1, top + 1, w, 1, c[0]); s.rect(1, top + 2, w, 1, c[1]); s.rect(w - 1, top + 1, 2, front, c[1]); s.rect(1, top + front, w, 1, c[0])
+    n, cx = size + 5, 1 + w // 2
+    x0, y0 = cx - n // 2, top + 5
+    s.rect(x0, y0, n, 25, CREAM[3]); s.rect(x0, y0 + 24, n, 1, CREAM[1]); s.rect(x0 + n - 1, y0, 1, 25, CREAM[1])
     lg = logo(name, size)
-    s.put(lg, cx - lg.w // 2, 5 + (size - lg.h) // 2)
-    y = size + 7
-    c = [H("8a5f45"), H("b98a5c"), H("dcb27a"), H("f3d6a0")]
-    s.rect(3, y, w, 19, c[1]); s.rect(3, y, w, 2, c[0]); s.rect(3, y + 2, w, 1, c[2]); s.rect(3, y + 2, 1, 17, c[2])
-    s.rect(cx - 2, y + 3, 4, 16, c[2]); s.rect(w - 8, y + 12, 8, 4, CREAM[3])
-    for k in range(4):                                       # open flaps
-        s.rect(3 - k + 0, y + k, 3, 1, c[3]); s.rect(w + k, y + k, 3, 1, c[2])
+    s.put(lg, cx - lg.w // 2, y0 + 1 + (23 - lg.h) // 2)
+    t = [H("7d7a72"), H("e4e0d2"), H("ffffff")]                # packing tape, one strip along and one across
+    s.rect(1, 6, w, 5, t[1]); s.rect(1, 6, w, 1, t[2]); s.rect(1, 10, w, 1, t[0])
+    s.rect(cx - 4, 1, 8, top + 3, t[1]); s.rect(cx - 4, 1, 1, top + 3, t[2]); s.rect(cx + 3, 1, 1, top + 3, t[0])
+    for x in range(cx - 4, cx + 4):                            # torn end
+        s.px(x, top + 4, t[1] if x % 2 else t[0])
+    for y in range(2, 6):
+        s.px(cx - 6 + y, y + 1, t[2])
+    for x in range(4, 10, 2):                                  # a little "this way up" mark
+        s.rect(x - 1, top + front - 6, 1, 4, c[0])
+    s.rect(w - 7, top + front - 7, 1, 5, c[0]); s.rect(w - 8, top + front - 6, 3, 1, c[0])
     return s.outline()
 
 
@@ -371,3 +403,36 @@ def big_plate(t, fg):
     s.lit[m] = INK
     s.a[[0, 0, -1, -1], [0, -1, 0, -1]] = 0
     return s
+
+
+def lit(s, k=1.0):
+    """Give every pixel of a sprite its own light, for things out in the night."""
+    m = (s.a[..., 3] > 0) & (s.lit.sum(2) == 0)
+    s.lit[m] = np.maximum((s.a[..., :3] * k).clip(0, 255), 1)[m]
+    return s
+
+
+def talk(title, lines, dots=False):
+    """A big speech or thought bubble. Returns the sprite."""
+    w = max(([int(tw(title, True))] if title else []) + [int(tw(t)) for t in lines]) + 18
+    h = 10 + (17 if title else 0) + 10 * len(lines)
+    s = Spr(w + 6, h + 6)
+    if dots:                                                   # cloud edge for a thought
+        nx, ny = max(2, round((w - 16) / 15)), max(2, round((h - 12) / 12))
+        for k in range(nx + 1):
+            x = 9 + (w - 17) * k / nx
+            s.ell(x, 8, 8.5, 6.5, CREAM[3]); s.ell(x, h - 3, 8.5, 6.5, CREAM[3])
+        for k in range(ny + 1):
+            y = 9 + (h - 13) * k / ny
+            s.ell(8, y, 6.5, 6.5, CREAM[3]); s.ell(w - 3, y, 6.5, 6.5, CREAM[3])
+        s.rect(6, 6, w - 7, h - 7, CREAM[3])
+    else:
+        s.rect(3, 1, w - 4, h, CREAM[3]); s.rect(1, 3, w, h - 4, CREAM[3]); s.rect(2, 2, w - 2, h - 2, CREAM[3])
+    s.outline()
+    if title:
+        im = Image.fromarray(s.a); d = ImageDraw.Draw(im); d.fontmode = "1"
+        write(d, 9, 3, title, True, (*INKT, 255)); s.a[:] = np.asarray(im)
+    for i, t in enumerate(lines):
+        for x, y in smallfont.points(t, 9, (22 if title else 8) + i * 10):
+            s.px(x, y, H("4a3c58"))
+    return lit(s)

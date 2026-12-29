@@ -64,22 +64,52 @@ def click(w, text, y):
     w.put(l, 136 - l.w // 2, y, "none", z=300)
 
 
+# A compact bold alphabet, drawn by hand, just for the name on the roof
+_NAME = {
+    "N": ("##...##", "###..##", "###..##", "####.##", "##.#.##", "##.####", "##..###", "##..###", "##...##", "##...##"),
+    "M": ("##.....##", "###...###", "####.####", "##.###.##", "##..#..##", "##.....##", "##.....##", "##.....##", "##.....##", "##.....##"),
+    "A": (".#####.", "#######", "##...##", "##...##", "##...##", "#######", "#######", "##...##", "##...##", "##...##"),
+    "a": ("", "", "", "#####.", "######", "....##", ".#####", "##..##", "##..##", ".#####"),
+    "t": ("", ".##..", ".##..", "#####", "#####", ".##..", ".##..", ".##..", ".####", "..###"),
+    "h": ("##....", "##....", "##....", "#####.", "######", "##..##", "##..##", "##..##", "##..##", "##..##"),
+    "n": ("", "", "", "#####.", "######", "##..##", "##..##", "##..##", "##..##", "##..##"),
+    "u": ("", "", "", "##..##", "##..##", "##..##", "##..##", "##..##", "######", ".#####"),
+    "l": ("##",) * 10,
+    "c": ("", "", "", ".#####", "######", "##....", "##....", "##....", "######", ".#####"),
+    "m": ("", "", "", "#########.", "##########", "##..##..##", "##..##..##", "##..##..##", "##..##..##", "##..##..##"),
+    "d": ("....##", "....##", "....##", ".#####", "######", "##..##", "##..##", "##..##", "######", ".#####"),
+    "i": ("##", "##", "", "##", "##", "##", "##", "##", "##", "##"),
+}
+
+
+def name_points(t):
+    out, x = [], 0
+    for c in t:
+        if c == " ":
+            x += 5
+            continue
+        rows = _NAME[c]
+        out += [(x + i, y) for y, row in enumerate(rows) for i, v in enumerate(row) if v == "#"]
+        x += max(map(len, rows)) + 1
+    return out, x - 1
+
+
 def roof():
-    h = 236
+    h = 266
     w = Floor(h, liquid=None, seed=3, ambient=(.44, .47, .72))
     g = w.g
     r = np.random.RandomState(12)
-    stars = [(r.randint(6, W - 6), r.randint(4, 76), r.rand(), r.choice([1, 2])) for _ in range(40)]
-    mx, my = 244, 64
+    stars = [(r.randint(6, W - 6), r.randint(4, 108), r.rand(), r.choice([1, 2])) for _ in range(60)]
+    mx, my = 236, 40
     m = np.hypot(w.xx - mx, w.yy - my)
     moon = m <= 13
-    for cx, cy, s in ((46, 82, .8), (132, 92, .7), (206, 86, .7)):             # clouds stay clear of the picture edge
+    for cx, cy, s in ((40, 40, .8), (160, 18, .6), (240, 92, .6)):             # clouds stay clear of the picture edge
         c = np.zeros_like(w.shadow)
         for a, b, q in ((0, 0, 15), (-17, 5, 11), (16, 4, 12), (32, 8, 8), (-31, 9, 7)):
             c |= ((w.xx - cx - a * s) / (q * s * 1.25)) ** 2 + ((w.yy - cy - b * s) / (q * s * .8)) ** 2 < 1
         g[c] = H("1a2236"); g[c & ~np.roll(c, 2, 0)] = H("27324d")
     # the roof terrace: tiled floor, a low wall all round, a stair house you came up through
-    L, R, back, front = 7, 265, 128, 218
+    L, R, back, front = 7, 265, 130, 248
     for y in range(back, front):
         for x in range(L, R):
             a, b = (x - L) % 14, (y - back) % 9
@@ -99,12 +129,13 @@ def roof():
     g[front - 2:front + 3, L - 3:R + 3] = STONE[3]; g[front - 2, L - 3:R + 3] = STONE[4]; g[front + 2, L - 3:R + 3] = STONE[1]; g[front + 3, L:R] = INK
     w.inside[back - 18:front + 3, L - 3:R + 3] = True; w.inside[front + 3:h, L:R] = True
     w.shadow[back + 1:back + 6, L + 4:R - 4] = True
-    for x, y in ((90, 206), (186, 200), (146, 212), (212, 150)):                # puddles
+    for x, y in ((40, 206), (150, 243), (228, 176)):                # puddles
         e = ((w.xx - x) / 11.) ** 2 + ((w.yy - y) / 2.6) ** 2 < 1
         g[e] = H("55708f"); g[e & ~np.roll(e, 1, 0)] = H("8fb0c8")
-    hut = Spr(54, 60)                                                           # stair house
-    for y in range(18, 58):
-        for x in range(4, 50):
+    hw, hh = 54, 68                                                             # stair house
+    hut = Spr(hw, hh)
+    for y in range(18, hh - 2):
+        for x in range(2, 52):
             q = y // 5
             hut.px(x, y, H("5a3f4c") if y % 5 == 4 or (x + q * 4) % 8 == 0 else H("8c5d5e") if (x // 8 + q) % 3 else H("a0706c"))
     p = ROOF["slate"]
@@ -112,19 +143,58 @@ def roof():
         for x in range(1, 53):
             hut.px(x, y, p[0] if y % 5 == 0 else p[1] if (x + y // 5 * 3) % 7 == 0 else p[3] if y < 3 else p[2])
     hut.rect(1, 18, 52, 2, CREAM[2]); hut.rect(1, 20, 52, 1, INK)
-    hut.rect(16, 28, 22, 30, WOOD[1]); hut.rect(18, 30, 18, 28, H("6a4a3c")); hut.lit[30:58, 18:36] = H("e8a04e"); hut.lit[30:40, 18:36] = H("ffcf7a")
-    for i in range(6):                                                          # steps going down, lit from inside
-        hut.lit[41 + i * 3, 18 + i:36 - i] = H("9a5a30")
-    hut.rect(24, 23, 6, 3, STEEL[1]); hut.lit[25:27, 24:30] = LIT[2]
-    w.put(hut.outline(), 18, 166, "block")
-    w.light(45, 172, 62, WARM, 1.2, .04)
-    w.pipe([(226, 186), (PX, 186), (PX, h + 8)], MUD)
-    for x in (178, 218):
-        w.put(crate(7, 5, False, STONE[1:5]), x, 209, "none", z=195)
-    w.basin(174, 204, MUD, 50)
-    q = plate("Rain tank", H("f0a868")); w.put(q, 200 - q.w // 2, 201, "none", z=300)
+    ox, oy, ow, oh = 6, 28, 42, 38                                              # the open doorway
+    hut.rect(ox - 2, oy - 2, ow + 4, oh + 2, WOOD[1]); hut.rect(ox - 2, oy - 2, ow + 4, 1, WOOD[3])
+    # seen from the side: a landing on the left, steps falling away to the right behind a concrete rail
+    im = Image.new("RGB", (ow, oh)); d = ImageDraw.Draw(im)
+    dim = lambda c, k: tuple(int(v * k) for v in (H(c) if isinstance(c, str) else c))
+    for y in range(oh):                                                         # far wall, darker the deeper it goes
+        for x in range(ow):
+            k = 1 - .8 * min(max(y - 8, 0) / 26., 1)
+            k += .28 * max(0, 1 - np.hypot(x - 31, y - 7) / 15.)
+            q = y // 5
+            c = "8a5640" if y % 5 == 4 or (x + q * 4) % 9 == 0 else "cf9464"
+            im.putpixel((x, y), dim(c, min(round(k * 8) / 8, 1.1)))
+    d.rectangle((0, 0, ow, 1), fill=H("4a2c30"))
+    floor = 13                                                                  # where the landing meets the far wall
+    for i in range(4):                                                          # each step one lower and one further right
+        x, y, k = 9 + 6 * i, floor + 1 + 6 * i, 1 - .12 * i
+        d.rectangle((x, y, x + 5, oh), fill=dim("dda268", k))
+        d.rectangle((x, y, x + 5, y), fill=dim("ffd79a", k))
+        d.rectangle((x + 5, y, x + 5, oh), fill=dim("fff0c8", k))               # worn edge
+        d.rectangle((x, y, x, oh), fill=dim("5a3436", k)); d.rectangle((x + 1, y + 1, x + 1, oh), fill=dim("9a6248", k))
+    d.rectangle((0, floor, 8, oh), fill=H("dda268")); d.rectangle((0, floor, 8, floor), fill=H("7a4a3e")); d.rectangle((8, floor, 8, oh), fill=H("fff0c8"))
+    for y in (20, 27):
+        d.line((0, y, 7, y), fill=H("b98058"))
+    for x in range(9, 40):                                                      # wooden handrail on the far wall
+        y = x - 5
+        if y < oh:
+            d.line((x, y, x, y + 1), fill=dim("a8583c", 1 - .012 * x)); d.point((x, y), fill=dim("f0b070", 1 - .012 * x)); d.point((x, y + 2), fill=dim("4a2830", 1 - .012 * x))
+    d.rectangle((29, 4, 33, 5), fill=H("b04a48")); d.rectangle((30, 6, 32, 7), fill=H("fff3c8"))   # wall lamp
+    for x in range(9, 27):                                                      # solid concrete rail on our side
+        y = 18 + max(0, x - 11)
+        d.line((x, y, x, 33), fill=H("8f8a92")); d.line((x, y, x, y + 2), fill=H("d5d0cc")); d.point((x, y), fill=H("fff6e4")); d.point((x, y + 3), fill=H("6a6473"))
+    d.rectangle((8, 16, 11, 33), fill=H("b9b3b2")); d.rectangle((7, 15, 12, 16), fill=H("fff6e4")); d.line((11, 18, 11, 33), fill=H("7d7785")); d.line((8, 17, 11, 17), fill=H("6a6473"))
+    d.rectangle((0, 33, ow, oh), fill=H("d9a06c")); d.line((0, 33, ow, 33), fill=H("ffdca4"))      # floor on this side of the stairs
+    for x in range(4, ow, 9):
+        d.line((x, 34, x, oh), fill=H("b98058"))
+    well = np.asarray(im).astype(np.float32).copy()
+    hut.a[oy:oy + oh, ox:ox + ow, :3] = well.clip(1, 255); hut.a[oy:oy + oh, ox:ox + ow, 3] = 255
+    hut.lit[oy:oy + oh, ox:ox + ow] = well.clip(1, 255)
+    hut.rect(ox - 3, oy + oh - 1, ow + 6, 2, STONE[3]); hut.rect(ox - 3, oy + oh - 1, ow + 6, 1, STONE[4])   # threshold
+    w.put(hut.outline(), 9, 176, "block")
+    w.light(36, 186, 58, WARM, .8, .04)
+    cs = Spr(63, 15)                                                            # shop sign over the door
+    cs.rect(1, 1, 61, 13, WOOD[1]); cs.rect(1, 1, 61, 1, WOOD[4]); cs.rect(2, 3, 59, 10, H("4a3038"))
+    for x, y in smallfont.points("Come on in", 32 - smallfont.width("Come on in") // 2, 4):
+        cs.px(x, y, H("ffcf7a"))
+    w.put(lit(cs.outline(), .95), 5, 132, "none", z=935)
+    w.pipe([(226, 216), (PX, 216), (PX, h + 8)], MUD)
+    for x in (174, 220):
+        w.put(crate(7, 5, False, STONE[1:5]), x, 243, "none", z=225)
+    w.basin(166, 238, MUD, 70)
+    q = plate("Rain tank", H("f0a868")); w.put(q, 202 - q.w // 2, 236, "none", z=300)
     # a dry spot for two
-    w.put(bench(), 96, 184)
     um = Spr(67, 58)
     for y in range(23):
         half = int(32 * np.sqrt(max(0, 1 - ((22 - y) / 22.5) ** 2))) + (1 if y else 0)
@@ -132,21 +202,25 @@ def roof():
             seg = int((x - 33 + half) / (2 * half + 1) * 7)
             um.px(x, y + 1, ROOF["red"][1] if y > 20 else ROOF["red"][2 if seg % 2 else 3])
     um.rect(33, 24, 2, 33, STEEL[3]); um.rect(34, 24, 1, 33, STEEL[1])
+    um.rect(27, 54, 15, 3, STONE[2]); um.rect(28, 53, 13, 1, STONE[4]); um.rect(27, 56, 15, 1, STONE[0])   # a heavy foot, so the wind cannot take it
     um = um.outline()
-    w.put(um, 77, 196, "none", z=183)
-    w.shadow |= ((w.xx - 112) / 34.) ** 2 + ((w.yy - 188) / 9.) ** 2 < 1
+    w.put(um, 77, 232, "none", z=219)
+    w.shadow |= ((w.xx - 112) / 34.) ** 2 + ((w.yy - 224) / 9.) ** 2 < 1
     ln = Spr(9, 12)
     ln.rect(2, 3, 5, 7, LIT[1]); ln.lit[3:10, 2:7] = LIT[1]; ln.lit[5:9, 3:6] = LIT[2]; ln.rect(1, 1, 7, 2, STEEL[1]); ln.rect(1, 9, 7, 2, STEEL[0])
-    w.put(ln.outline(), 134, 198, "none"); w.light(132, 188, 74, WARM, 1.35, .08)
-    w.put(plant(3), 74, 150).put(plant(8), 238, 152)
-    w.actor(still(me(), 92, 189)).actor(kitty(117, 189))
-    dry = (np.abs(w.xx - 111) < 34) & (w.yy > 142) & (w.yy < 200)
+    ln.rect(4, 0, 1, 1, STEEL[3]); w.put(ln.outline(), 113, 211, "none", z=221); w.light(117, 216, 74, WARM, 1.35, .08)
+    w.put(plant(8), 236, 158).put(plant(3), 14, 238)
+    w.actor(still(me(), 92, 225)).actor(kitty(117, 225))
+    dry = (np.abs(w.xx - 111) < 34) & (w.yy > 178) & (w.yy < 236) | (w.xx > 8) & (w.xx < 64) & (w.yy > 126) & (w.yy < 178)
 
     def sky(f, em, t):
         for x, y, ph, k in stars:
-            if tuple(g[y, x]) == PAGE and not (6 < y < 68 and 10 < x < 228):
+            if tuple(g[y, x]) == PAGE:
                 b = .5 + .5 * np.sin(TAU * (k * t + ph))
-                em[y, x] = tuple(int(PAGE[i] + (c - PAGE[i]) * (.25 + .75 * b)) for i, c in enumerate(H("dfe7ff")))
+                if w.z[y, x] == 0:
+                    em[y, x] = tuple(int(PAGE[i] + (c - PAGE[i]) * (.25 + .75 * b)) for i, c in enumerate(H("dfe7ff")))
+        hz = (halo > 0) & (w.z == 0) & (em.sum(2) == 0) & ~w.inside
+        em[hz] = g[hz] + np.array((104, 70, 30)) * (halo[hz] ** 1.5 * (.94 + .06 * np.sin(TAU * t * 2)))[:, None]
         em[moon] = H("f6efcf"); em[moon & (np.hypot(w.xx - mx + 4, w.yy - my + 3) > 13)] = H("d9cfa8")
         for a, b, q in ((3, 2, 2.4), (-5, 5, 1.7), (5, -5, 1.4)):
             em[np.hypot(w.xx - mx - a, w.yy - my - b) < q] = H("d9cfa8")
@@ -155,7 +229,7 @@ def roof():
             x = rr.randint(0, W); y = int((rr.rand() + t * rr.choice([3, 4])) % 1 * (h + 6)) - 6
             for q in range(4):
                 Y = y + q
-                if 0 <= Y < front and not dry[Y, x] and not (Y < 60 and 12 < x < 260) and not moon[Y, x]:
+                if 0 <= Y < front and not dry[Y, x] and w.z[Y, x] < 900 and not moon[Y, x]:
                     em[Y, x] = H("33456a") if q < 3 else H("6d8ab8")
         for i in range(26):                                                     # splashes on the tiles
             x, y = rr.randint(L + 8, R - 8), rr.randint(back + 8, front - 5)
@@ -167,16 +241,74 @@ def roof():
     def drops(f, em, t):                                        # rings where rain lands in the tank
         rr = np.random.RandomState(8)
         for i in range(9):
-            x, y, u = 201 + rr.randint(-17, 18), 177 + rr.randint(-5, 6), (t * 3 + rr.rand()) % 1
+            x, y, u = 202 + rr.randint(-24, 25), tank_y + rr.randint(-5, 6), (t * 3 + rr.rand()) % 1
             if u < .5:
                 k = 1 + int(u * 8)
                 for X, Y in ((x - k, y), (x + k, y), (x - k + 1, y - 1), (x + k - 1, y - 1), (x, y + 1)):
                     f[Y, X] = H("f0c08a")
+    tank_y = 202
     w.fx += [sky, drops]
-    im = Image.fromarray(g); d = ImageDraw.Draw(im); d.fontmode = "1"
-    write(d, 16, 10, "Nathan Maulana Achmadi", True, TEXT); write(d, 17, 28, "Aspiring data engineer", False, H("ffcf7a"))
-    write(d, 17, 44, "Raw data falls like rain. This is the house where", False, SOFT); write(d, 17, 54, "I turn it into something useful. Come on in.", False, SOFT)
-    g[:] = np.asarray(im)
+    # the name, on a rooftop sign with its feet on the back wall
+    pts, nw = name_points("Nathan Maulana Achmadi")
+    bw, bh, sy, lamps = nw + 18, 25, 56, (92, 136, 180)
+    bx = 136 - bw // 2
+    sg = Spr(bw, bh)
+    sg.rect(1, 1, bw - 2, bh - 2, WOOD[2]); sg.rect(1, 1, bw - 2, 1, WOOD[4]); sg.rect(1, bh - 3, bw - 2, 2, WOOD[0])
+    sg.rect(4, 4, bw - 8, bh - 8, H("33506a"))
+    for y in range(8, bh - 5, 5):
+        sg.rect(4, y, bw - 8, 1, H("29435b"))
+    yy, xx = np.mgrid[0:bh, 0:bw]
+    beam = np.zeros((bh, bw), np.float32)
+    for x in lamps:                                            # each lamp throws a cone down the board
+        q = np.abs(xx + bx - x) / (9 + yy * .95)
+        beam = np.maximum(beam, np.where(q < .55, 1, np.where(q < 1, .6, 0)) * (1 - yy / 48.))
+    body = sg.a[..., :3].astype(np.float32) * (.62 + .3 * beam)[..., None] + np.array(H("ffb050")) * (.27 * beam)[..., None]
+    sg.lit[:] = body.clip(1, 255); sg.lit[sg.a[..., 3] == 0] = 0
+    for x, y in pts:
+        sg.a[8 + y, 9 + x, :3] = TEXT; sg.lit[8 + y, 9 + x] = TEXT
+    for x, y in pts:                                           # a thin shadow keeps the letters crisp in the light
+        if tuple(sg.lit[9 + y, 9 + x]) != tuple(TEXT):
+            sg.lit[9 + y, 9 + x] = H("1d2c40")
+    sg.outline(); sg.lit[(sg.a[..., 3] > 0) & (sg.lit.sum(2) == 0)] = INK
+    for x in (73, 199):                                        # steel legs bolted to concrete feet on the roof
+        p2 = Spr(7, 56)
+        p2.rect(1, 0, 5, 55, STEEL[1]); p2.rect(1, 0, 2, 55, STEEL[2]); p2.rect(5, 0, 1, 55, STEEL[0])
+        w.put(lit(p2.outline(), .75), x - 3, 135, "none", z=910)
+        ft = Spr(21, 22)
+        for k in range(5):                                     # welded gussets
+            ft.rect(6 - k, 2 + k, k + 1, 1, STEEL[2]); ft.rect(14, 2 + k, k + 1, 1, STEEL[1])
+        ft.rect(3, 7, 15, 2, STEEL[3]); ft.rect(3, 8, 15, 1, STEEL[1])
+        ft.rect(3, 6, 2, 1, STEEL[4]); ft.rect(16, 6, 2, 1, STEEL[4])
+        ft.rect(1, 9, 19, 4, H("c3cad4")); ft.rect(1, 9, 19, 1, H("dfe4ea")); ft.rect(1, 13, 19, 7, H("929bac")); ft.rect(1, 19, 19, 1, H("6b7388"))
+        for a_, b_ in ((5, 15), (12, 17), (16, 14), (9, 11)):
+            ft.px(a_, b_, H("7f889b"))
+        w.put(lit(ft.outline(), .66), x - 10, 150, "none", z=911)
+        w.shadow[148:153, x - 9:x + 16] = True
+    w.put(sg, bx, sy + bh, "none", z=930)
+    halo = np.zeros((h, W), np.float32)
+    for x in lamps:                                            # goosenecks holding a lit lamp in front of the board
+        lp = Spr(17, 17)
+        lp.rect(8, 2, 1, 4, STEEL[3])
+        lp.rect(6, 5, 5, 1, ROOF["red"][3]); lp.rect(4, 6, 9, 2, ROOF["red"][3]); lp.rect(3, 8, 11, 1, ROOF["red"][1])
+        lit(lp.outline(), 1)
+        for y0, a_, b_, c in ((9, 4, 13, H("ffe08a")), (10, 5, 12, (255, 252, 232)), (11, 6, 11, H("ffe08a"))):
+            lp.rect(a_, y0, b_ - a_, 1, c); lp.lit[y0, a_:b_] = c
+        w.put(lp, x - 8, sy + 7, "none", z=931)
+        halo = np.maximum(halo, 1 - np.hypot(w.xx - x, (w.yy - sy + 1) * 1.15) / 25.)
+    halo = np.ceil(halo.clip(0, 1) * 4) / 4                    # soft steps, so it stays pixel art
+    role = Spr(int(tw("Aspiring data engineer")) + 18, 24)
+    for x in (12, role.w - 13):                                # chains
+        for y in range(0, 7):
+            role.px(x, y, STEEL[3] if y % 2 else STEEL[1])
+    role.rect(1, 7, role.w - 2, 15, WOOD[1]); role.rect(1, 7, role.w - 2, 1, WOOD[4]); role.rect(3, 9, role.w - 6, 11, H("4a3038"))
+    for x, y in smallfont.points("Aspiring data engineer", 9, 11):
+        role.px(x, y, H("ffcf7a"))
+    w.put(lit(role.outline(), .95), 136 - role.w // 2, sy + bh + 23, "none", z=929)
+    # what I am thinking under the umbrella
+    b = talk(None, ["All this rain, falling", "like raw data. What if", "I could turn it into", "something useful?"], True)
+    w.put(b, 136 - b.w // 2, 172, "none", z=940)
+    for x, y, q in ((86, 204, 1.5), (79, 197, 2.3), (74, 188, 3.2), (77, 176, 4.3)):
+        dt_ = Spr(11, 11); dt_.ell(5, 5, q, q, CREAM[3]); w.put(lit(dt_.outline()), x - 5, y + 6, "none", z=941)
     save_room(f"{OUT}/1-roof.webp", w, 48, 110)
 
 
@@ -225,7 +357,7 @@ def workshop():
 
 def boxes():
     rows = rows_of(config()["next"], 4)
-    text = ("The next project needs bigger pipes. These tools", "are here, waiting to be unpacked.") if rows else ("Every box is open and every tool is on the wall.", "Time to pick the next project.")
+    text = ("The next project needs bigger pipes. These tools", "just arrived and are still sealed.") if rows else ("Every box is open and every tool is on the wall.", "Time to pick the next project.")
     top = 52
     w = Floor(BAND + top + (18 if len(rows) > 1 else 34) + 70 * max(len(rows), 1), "Still in the box", text, "plum", top, 9)
     w.hang(wall_window(), 30, BAND + 8); w.hang(wall_window(), 208, BAND + 8)
@@ -234,7 +366,7 @@ def boxes():
         base = w.top + (68 if len(rows) > 1 else 84) + r * 70
         for c, it in enumerate(row):
             x = X0 + 32 + c * 60 + (0 if r else (4 - len(row)) * 30)
-            s = openbox(it["logo"]); w.put(s, x - s.w // 2, base)
+            s = parcel(it["logo"]); w.put(s, x - s.w // 2, base)
             l = plate(it["name"]); w.put(l, x - l.w // 2, base + 15, "none", z=base + 1)
             w.light(x, base - 34, 48, WARM, .5, .02, 0)
         if r and len(row) < 4:
@@ -391,15 +523,15 @@ def taps():
 
 
 def door():
-    h = 220
-    w = Floor(h, "That is the whole tour", ("Rain on the roof, clean water at every tap.", "If your team needs a pipe, leave me a letter."), "blue", 60, 17, liquid=None, ambient=(.42, .44, .68))
-    w.inside[BAND:, X0:X1] = False
+    h = 236
+    w = Floor(h, wall=60, seed=17, liquid=None, ambient=(.42, .44, .68))
+    w.inside[0:, X0:X1] = False
     g = w.g
-    wy = 126                                                  # outside wall of the ground floor
-    for y in range(BAND, wy):
+    wy = 142                                                  # outside wall of the ground floor
+    for y in range(0, wy):
         for x in range(X0 - 7, X1 + 7):
-            r = (y - BAND) // 5
-            g[y, x] = H("4b3548") if (y - BAND) % 5 == 4 or (x + r * 5) % 11 == 0 else H("8c5d5e") if (x // 11 + r) % 3 else H("9c6a66")
+            r = (y - 0) // 5
+            g[y, x] = H("4b3548") if (y - 0) % 5 == 4 or (x + r * 5) % 11 == 0 else H("8c5d5e") if (x // 11 + r) % 3 else H("9c6a66")
     g[wy - 5:wy, X0 - 7:X1 + 7] = STONE[2]; g[wy - 5, X0 - 7:X1 + 7] = STONE[4]; g[wy - 1, X0 - 7:X1 + 7] = STONE[0]
     n = noise(h, W, 22, 4)
     grass = [H("22372f"), H("2a4437"), H("335441")]
@@ -410,10 +542,10 @@ def door():
     k = np.clip((h - w.yy) / 26., 0, 1)[..., None]              # the garden melts into the page
     ek = np.clip(np.minimum(w.xx, W - 1 - w.xx) / 14., 0, 1)[..., None]
     w.fade = np.where(lawn[..., None], k * ek, 1.0)
-    w.inside[BAND:] = True
+    w.inside[0:] = True
     w.inside[:wy, :X0 - 7] = w.inside[:wy, X1 + 7:] = False
-    w.busy[BAND:] = True
-    for y in range(wy + 22, 196):                                  # stepping stones to the door
+    w.busy[0:] = True
+    for y in range(wy + 22, 212):                                  # stepping stones to the door
         for x in range(118, 142):
             if (y - wy) % 9 < 7 and 1 < x - 118 - ((y - wy) // 9 % 2) * 2 < 20:
                 g[y, x] = STONE[3] if (y - wy) % 9 else STONE[4]
@@ -424,7 +556,7 @@ def door():
     d.rect(8, 8, 17, 13, GLASS[0]); d.lit[8:21, 8:25] = LIT[1]; d.rect(16, 8, 1, 13, WOOD[1]); d.lit[8:21, 16] = 0; d.rect(8, 14, 17, 1, WOOD[1]); d.lit[14, 8:25] = 0
     d.rect(8, 26, 17, 14, ROOF["red"][0]); d.rect(9, 27, 15, 12, ROOF["red"][2]); d.rect(25, 24, 2, 3, H("ffd65c"))
     w.put(d.outline(), 113, wy, "none")
-    for x in (28, 72, 164, 208):
+    for x in (24, 59, 188, 223):
         s = Spr(28, 34)
         window(s, 2, 2, 24, 28)
         for k in (2, 3, 4, 22, 23, 24, 25):
@@ -444,10 +576,10 @@ def door():
     lg = logo("linkedin", 18); mb.put(lg, 5, 9)
     mb.rect(25, 12, 9, 2, INK); mb.rect(26, 9, 7, 4, CREAM[3]); mb.px(29, 11, H("e8604f"))
     mb.rect(35, 6, 2, 10, H("e8604f")); mb.rect(33, 3, 4, 4, H("ee9577"))
-    w.put(mb.outline(), 56, 176)
-    w.light(76, 150, 56, (1, .9, .74), 1.1, .03, .4)
+    w.put(mb.outline(), 52, 192)
+    w.light(72, 166, 56, (1, .9, .74), 1.1, .03, .4)
     l = plate("linkedin.com/in/nathanmaulanaachmadi", H("9fd0ff"), H("111a2c"))
-    w.put(l, 18, 194, "none", z=300)
+    w.put(l, 18, 210, "none", z=300)
     aw = Spr(74, 20)                                           # porch roof: both of us stay dry
     for x in range(1, 73):
         for y in range(1, 14):
@@ -464,18 +596,27 @@ def door():
             g[y, x] = WOOD[1] if (x - 94) % 9 == 8 else WOOD[4] if y == wy else WOOD[3]
     g[wy + 18:wy + 21, 94:169] = WOOD[1]; g[wy + 21, 94:169] = INK
     w.actor(still(me(), 144, wy + 14)).actor(kitty(106, wy + 14))
-    w.put(bubble(["Write to me!"], 4), 172, wy - 10, "none", z=299)
-    for x, y in ((190, 164), (226, 182), (200, 194)):
+    b = talk("That is the whole tour", ["Rain on the roof, clean water at every tap.", "If your team needs a pipe, leave me a letter."])
+    bx, by = 136 - b.w // 2, 72
+    w.put(b, bx, by, "none", z=299)
+    tl = Spr(30, 62)                                           # the tail runs down beside the porch to me
+    for y in range(58):
+        c, half = 21 - 12 * (y / 57) ** 1.5, 5 * (1 - y / 60) + .6
+        tl.rect(int(round(c - half)), y, max(1, int(round(2 * half))), 1, CREAM[3])
+    tl.outline(); tl.a[0:3][tl.a[0:3, :, 0] == INK[0]] = 0
+    w.put(lit(tl), 160, by + 53, "none", z=300)
+    w.slab()
+    for x, y in ((190, 180), (226, 198), (200, 210)):
         e = ((w.xx - x) / 12.) ** 2 + ((w.yy - y) / 3.) ** 2 < 1
         g[e] = H("3d5f80"); g[e & ~np.roll(e, 1, 0)] = H("7fa8c4")
 
     def wet(f, em, t):
         rr = np.random.RandomState(6)
         for _ in range(60):
-            x = rr.randint(16, W - 16); y = int((rr.rand() + t * rr.choice([3, 4])) % 1 * (h - BAND + 6)) + BAND - 6
+            x = rr.randint(16, W - 16); y = int((rr.rand() + t * rr.choice([3, 4])) % 1 * (h + 6)) - 6
             for q in range(4):
                 Y = y + q
-                if BAND <= Y < 196 and not (90 < x < 172 and Y > wy - 52) and w.z[Y, x] == 0:
+                if 0 <= Y < 212 and not (90 < x < 172 and Y > wy - 52) and w.z[Y, x] == 0:
                     em[Y, x] = H("4a6088") if q < 3 else H("7f9cc8")
     w.fx.append(wet)
 

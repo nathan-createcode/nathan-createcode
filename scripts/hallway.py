@@ -64,7 +64,7 @@ def lights_on(cells, out):
     w = Floor(296, "The hallway lights", ("Is anyone home? One lamp for each day of my year", "on GitHub. The busier the day, the brighter."), "slate" if "slate" in PAPER else "blue", 168, 23)
     LV = [H("262b40"), H("8a5a2c"), H("c98330"), H("ffb52e"), H("fff0a0")]
     HI = [H("323852"), H("b07a3e"), H("eaa850"), H("ffdf7a"), H("ffffe6")]
-    C, x0, tops = 8, 34, (BAND + 21, BAND + 95)
+    C, x0, tops = 8, 37, (BAND + 21, BAND + 95)
     g = w.g
     g[BAND + 6:BAND + 158, X0 + 3:X1 - 3] = H("141828")
     g[BAND + 6, X0 + 3:X1 - 3] = WOOD[4]; g[BAND + 157, X0 + 3:X1 - 3] = WOOD[0]; g[BAND + 6:BAND + 158, X0 + 3] = WOOD[2]; g[BAND + 6:BAND + 158, X1 - 4] = WOOD[2]
@@ -82,8 +82,8 @@ def lights_on(cells, out):
                 write(d, x0 + i * C, tops[r] - 14, months[m - 1], False, SOFT)
                 last = (m, i)
     for r in (0, 1):
-        for k, n in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
-            write(d, X0 + 5, tops[r] + k * C - 3, n[0], False, SOFT)
+        for k, n in enumerate(("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")):
+            write(d, x0 - 3 - int(tw(n)), tops[r] + k * C - 3, n, False, SOFT if k % 2 else H("7f88a8"))
     g[:] = np.asarray(im)
     where = {}
     for x, y, n, lv in cells:
