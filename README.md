@@ -1,5 +1,5 @@
 <h1 align="center">Nathan Maulana Achmadi</h1>
-<p align="center"><b>Informatics student · aspiring data engineer · Yogyakarta, Indonesia</b></p>
+<p align="center"><b>Informatics student · aspiring data engineer</b></p>
 
 <p align="center">
   <a href="https://www.linkedin.com/in/nathanmaulanaachmadi/"><img src="https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge" alt="LinkedIn"></a>
