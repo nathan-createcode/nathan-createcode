@@ -3,110 +3,69 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PIPELINE_SNAKE · nathan-createcode</title>
-<meta name="description" content="A retro data-pipeline snake game by Nathan Maulana Achmadi.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<title>Pipeline Snake · Nathan Maulana Achmadi</title>
+<meta name="description" content="A small village snake game about data pipelines by Nathan Maulana Achmadi.">
 <style>
+  @font-face { font-family: "Jersey 10"; src: url("jersey10.woff2") format("woff2"); font-display: block; }
   :root {
-    --bg: #05070b; --panel: #0d1117; --panel2: #161b22; --line: #21262d; --line2: #30363d;
-    --text: #c9d1d9; --dim: #8b949e; --faint: #484f58;
-    --green: #39d353; --cyan: #00e5ff; --red: #ff4d6d; --gold: #ffd23f;
-    --accent: var(--cyan);
-    --pixel: "Press Start 2P", ui-monospace, monospace;
-    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --bg: #0d1117; --panel: #1f2438; --panel2: #2a3048; --line: #3a4260; --line2: #3a4260;
+    --text: #fdf6e0; --dim: #b9bfd8; --faint: #b9bfd8;
+    --gold: #ffcf5a; --accent: #f0a868;
+    --pixel: "Jersey 10", ui-monospace, monospace; --mono: "Jersey 10", ui-monospace, monospace;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; }
   body {
-    background:
-      radial-gradient(ellipse at 50% -10%, rgba(0, 229, 255, .10), transparent 55%),
-      radial-gradient(ellipse at 50% 110%, rgba(57, 211, 83, .08), transparent 55%),
-      linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px) 0 0 / 28px 28px,
-      linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px) 0 0 / 28px 28px,
-      var(--bg);
+    background: var(--bg);
     color: var(--text); font-family: var(--mono);
-    display: flex; justify-content: center; padding: 24px 14px 40px;
+    display: flex; justify-content: center; padding: 20px 14px 40px;
   }
-  .cabinet {
-    width: min(100%, 660px);
-    background: linear-gradient(180deg, #0f141b, #0a0d12);
-    border: 1px solid var(--line2); border-radius: 16px;
-    box-shadow: 0 0 0 1px rgba(0,229,255,.08), 0 0 40px rgba(0,229,255,.10), 0 30px 80px rgba(0,0,0,.6);
-    overflow: hidden;
-  }
-  .titlebar {
-    display: flex; align-items: center; gap: 8px; padding: 12px 16px;
-    background: var(--panel2); border-bottom: 1px solid var(--line2);
-    font-size: 12px; color: var(--dim);
-  }
-  .dot { width: 12px; height: 12px; border-radius: 50%; }
-  .titlebar .path { flex: 1; text-align: center; margin-right: 52px; }
+  .cabinet { width: min(100%, 672px); background: #171b2b; border: 6px solid #8a5a48; outline: 3px solid #2a2c45; padding: 18px 18px 14px; }
+  .titlebar { display: flex; justify-content: flex-end; padding: 0 2px; margin-bottom: -34px; position: relative; z-index: 1; }
+  .titlebar .dot, .titlebar .path { display: none; }
   .titlebar button {
-    background: none; border: 1px solid var(--line2); color: var(--dim); border-radius: 6px;
-    font: inherit; font-size: 11px; padding: 3px 8px; cursor: pointer;
+    background: var(--panel); border: 1px solid var(--line2); color: var(--dim); border-radius: 0;
+    font: inherit; font-size: 18px; padding: 4px 12px; cursor: pointer;
   }
-  .titlebar button:hover { color: var(--text); border-color: var(--faint); }
-  .inner { padding: 18px 18px 16px; }
-  h1 {
-    font-family: var(--pixel); font-size: clamp(14px, 3.6vw, 20px); margin: 4px 0 4px; letter-spacing: 1px;
-    color: var(--text); text-shadow: 0 0 12px rgba(0,229,255,.35);
-  }
-  h1 .u { color: var(--accent); }
-  .tag { color: var(--dim); font-size: 12px; margin-bottom: 16px; }
-  .tag b { color: var(--green); font-weight: 400; }
+  .titlebar button:hover { color: var(--text); }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 45px; line-height: 1; margin: 0; }
+  .tag { color: var(--dim); font-size: 21px; margin: 4px 0 16px; }
 
   .hud { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
   .stat {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px 10px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 0; padding: 9px 10px 10px;
     min-width: 0;
   }
-  .stat .k { font-size: 10px; color: var(--dim); letter-spacing: 1.5px; text-transform: uppercase; }
-  .stat .v { font-family: var(--pixel); font-size: 13px; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bar { height: 4px; background: var(--line); border-radius: 3px; margin-top: 8px; overflow: hidden; }
-  .bar i { display: block; height: 100%; width: 0%; background: var(--accent); border-radius: 3px; transition: width .2s; box-shadow: 0 0 8px var(--accent); }
+  .stat .k { font-size: 18px; color: var(--dim); line-height: 1; }
+  .stat .v { font-family: var(--pixel); font-size: 30px; line-height: 1; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 4px; background: #3a4260; border-radius: 0; margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0%; background: var(--accent); border-radius: 0; transition: width .2s;  }
   #layer { color: var(--accent); }
   #mult { color: var(--gold); }
 
-  .screen {
-    position: relative; border-radius: 12px; overflow: hidden;
-    border: 1px solid var(--line2);
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.02), 0 0 24px rgba(0,229,255,.08);
-    background: #0b0f15;
-  }
-  canvas { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; touch-action: none; cursor: pointer; }
-  .screen::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background:
-      repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px),
-      radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,.45) 100%);
-    animation: flicker 4s infinite steps(1);
-  }
-  @keyframes flicker { 0%, 100% { opacity: 1; } 47% { opacity: .92; } 48% { opacity: 1; } 81% { opacity: .96; } }
-
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 14px 2px 4px; font-size: 11.5px; color: var(--dim); }
+  .screen { position: relative; border: 6px solid #5f3a3c; background: #7a4a42; }
+  canvas { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; touch-action: none; cursor: pointer; image-rendering: pixelated; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 14px 2px 4px; font-size: 20px; color: var(--dim); }
   .chip { display: inline-flex; align-items: center; gap: 6px; }
-  .chip i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; box-shadow: 0 0 6px currentColor; }
-  .keys { font-size: 11.5px; color: var(--faint); margin: 8px 2px 0; line-height: 1.7; }
+  .chip i { width: 27px; height: 27px; display: inline-block; background: url("crops.png"); image-rendering: pixelated; }
+  .keys { font-size: 18px; color: var(--faint); margin: 8px 2px 0; line-height: 1.7; }
   .keys kbd {
-    font-family: var(--mono); font-size: 10.5px; color: var(--text); background: var(--panel2);
-    border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px;
+    font-family: var(--mono); font-size: 18px; color: var(--text); background: var(--panel2);
+    border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 0; padding: 0 5px;
   }
-  .foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--dim); flex-wrap: wrap; }
+  .foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 18px; color: var(--dim); flex-wrap: wrap; }
   .foot a { color: var(--accent); text-decoration: none; }
   .foot a:hover { text-decoration: underline; }
 
   .pad { display: none; grid-template-columns: repeat(3, 58px); gap: 8px; justify-content: center; margin-top: 14px; }
   .pad button {
     height: 50px; background: var(--panel2); color: var(--text); border: 1px solid var(--line2);
-    border-bottom-width: 3px; border-radius: 10px; font-size: 18px; cursor: pointer;
+    border-bottom-width: 3px; border-radius: 0; font-size: 18px; cursor: pointer;
   }
   .pad button:active { transform: translateY(2px); border-bottom-width: 1px; background: #1c2530; }
   .pad .blank { visibility: hidden; }
   @media (hover: none) and (pointer: coarse) { .pad { display: grid; } .keys { display: none; } }
   @media (max-width: 520px) { .hud { grid-template-columns: repeat(2, 1fr); } }
-  @media (prefers-reduced-motion: reduce) { .screen::after { animation: none; } }
 </style>
 </head>
 <body>
@@ -120,14 +79,14 @@
   </div>
 
   <div class="inner">
-    <h1>PIPELINE<span class="u">_</span>SNAKE</h1>
-    <div class="tag"><b>$</b> ingest packets · promote your pipeline bronze → silver → gold → serving · avoid NULLs</div>
+    <h1>Pipeline Snake</h1>
+    <div class="tag">Harvest raw data and grow it into gold.</div>
 
     <section class="hud" aria-live="polite">
       <div class="stat"><div class="k">Score</div><div class="v" id="score">0</div></div>
       <div class="stat"><div class="k">Best</div><div class="v" id="best">0</div></div>
-      <div class="stat"><div class="k">Layer</div><div class="v" id="layer">BRONZE</div><div class="bar"><i id="layerbar"></i></div></div>
-      <div class="stat"><div class="k">Throughput</div><div class="v" id="mult">x1</div><div class="bar"><i id="multbar" style="background:var(--gold);box-shadow:0 0 8px var(--gold)"></i></div></div>
+      <div class="stat"><div class="k">Layer</div><div class="v" id="layer">Bronze</div><div class="bar"><i id="layerbar"></i></div></div>
+      <div class="stat"><div class="k">Combo</div><div class="v" id="mult">x1</div><div class="bar"><i id="multbar" style="background:var(--gold)"></i></div></div>
     </section>
 
     <div class="screen"><canvas id="game" width="600" height="600" aria-label="Pipeline Snake game board"></canvas></div>
@@ -139,19 +98,19 @@
     </div>
 
     <div class="legend">
-      <span class="chip"><i style="background:#39d353;color:#39d353"></i>CSV +1</span>
-      <span class="chip"><i style="background:#a371f7;color:#a371f7"></i>JSON +1</span>
-      <span class="chip"><i style="background:#58a6ff;color:#58a6ff"></i>API +2</span>
-      <span class="chip"><i style="background:#ffd23f;color:#ffd23f"></i>BATCH +5 (limited time)</span>
-      <span class="chip"><i style="background:#ff4d6d;color:#ff4d6d"></i>NULL = crash</span>
+      <span class="chip"><i style="background-position:-0px 0"></i>CSV +1</span>
+      <span class="chip"><i style="background-position:-27px 0"></i>JSON +1</span>
+      <span class="chip"><i style="background-position:-54px 0"></i>API +2</span>
+      <span class="chip"><i style="background-position:-81px 0"></i>BATCH +5, be quick</span>
+      <span class="chip"><i style="background-position:-108px 0"></i>NULL ends the run</span>
     </div>
     <div class="keys">
       <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> / <kbd>WASD</kbd> move · <kbd>Space</kbd> run / pause · <kbd>M</kbd> sound ·
-      eat quickly in a row to raise throughput (up to x4)
+      eat quickly for a combo, up to x4
     </div>
 
     <div class="foot">
-      <span>built by Nathan Maulana Achmadi · vanilla JS + canvas</span>
+      <span>Made by Nathan Maulana Achmadi</span>
       <a href="https://github.com/nathan-createcode">← back to GitHub</a>
     </div>
   </div>
@@ -165,7 +124,7 @@
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const LOGICAL = 600;
-  const N = 24;               // cells per side
+  const N = 25;               // cells per side
   const C = LOGICAL / N;      // cell size (25px)
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -178,18 +137,18 @@
   }
 
   const LAYERS = [
-    { name: 'BRONZE',  head: '#f0a35e', tail: '#6b3a12', glow: '#e08a3c' },
-    { name: 'SILVER',  head: '#e6edf3', tail: '#4b5563', glow: '#c0c8d4' },
-    { name: 'GOLD',    head: '#ffe066', tail: '#8a6100', glow: '#ffd23f' },
-    { name: 'SERVING', head: '#7df9ff', tail: '#005f6b', glow: '#00e5ff' },
+    { name: 'Bronze',  head: '#ffc08a', tail: '#8a4a24', glow: '#e08a3c' },
+    { name: 'Silver',  head: '#e6edf3', tail: '#4b5563', glow: '#c0c8d4' },
+    { name: 'Gold',    head: '#ffe066', tail: '#8a6100', glow: '#ffd25a' },
+    { name: 'Serving', head: '#7df9ff', tail: '#005f6b', glow: '#0a141b' },
   ];
   const ROWS_PER_LAYER = 10;
 
   const PACKETS = {
-    csv:   { label: 'CSV',  color: '#39d353', points: 1 },
-    json:  { label: 'JSON', color: '#a371f7', points: 1 },
-    api:   { label: 'API',  color: '#58a6ff', points: 2 },
-    batch: { label: 'BATCH', color: '#ffd23f', points: 5 },
+    csv:   { label: 'CSV',  color: '#78dc82', points: 1 },
+    json:  { label: 'JSON', color: '#be8cff', points: 1 },
+    api:   { label: 'API',  color: '#5acdf0', points: 2 },
+    batch: { label: 'BATCH', color: '#ffd25a', points: 5 },
     nul:   { label: 'NULL', color: '#ff4d6d', points: 0 },
   };
 
@@ -231,7 +190,6 @@
   let snake, prevSnake, dir, queue, items, score, rows, layerIdx;
   let mult, lastEatAt, stepMs, stepAcc, lastTime, bonusCountdown, deathReason, startedAt, endedAt;
   let particles = [], popups = [], banner = null, shake = 0, flash = 0, flashColor = '#fff';
-  const ambient = [];            // twinkling background cells
 
   function reset() {
     const mid = Math.floor(N / 2);
@@ -278,13 +236,11 @@
     scoreEl.textContent = score;
     const L = LAYERS[layerIdx];
     layerEl.textContent = L.name;
-    layerEl.style.color = L.glow;
+    layerEl.style.color = ['#f0a868', '#d5e4f0', '#ffd65c', '#7df0ff'][layerIdx];
     const inLayer = layerIdx === LAYERS.length - 1 ? 1 : (rows % ROWS_PER_LAYER) / ROWS_PER_LAYER;
     layerBar.style.width = (inLayer * 100) + '%';
     layerBar.style.background = L.glow;
-    layerBar.style.boxShadow = '0 0 8px ' + L.glow;
     multEl.textContent = 'x' + mult;
-    document.documentElement.style.setProperty('--accent', L.glow);
   }
 
   // ---------- input ----------
@@ -349,15 +305,15 @@
     prevSnake = snake.map(p => ({ ...p }));
     const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
 
-    if (head.x < 0 || head.y < 0 || head.x >= N || head.y >= N) return die('OUT OF BOUNDS', 'wrote outside the warehouse');
-    if (snake.slice(0, -1).some(p => p.x === head.x && p.y === head.y)) return die('DEADLOCK', 'pipeline crossed its own path');
+    if (head.x < 0 || head.y < 0 || head.x >= N || head.y >= N) return die('Out of bounds', 'It wandered off the field');
+    if (snake.slice(0, -1).some(p => p.x === head.x && p.y === head.y)) return die('Deadlock', 'It crossed its own path');
 
     snake.unshift(head);
     const hit = items.findIndex(i => i.x === head.x && i.y === head.y);
     if (hit === -1) { snake.pop(); return; }
 
     const item = items.splice(hit, 1)[0];
-    if (item.type === 'nul') return die('SCHEMA VIOLATION', 'NULL in a NOT NULL column');
+    if (item.type === 'nul') return die('Schema violation', 'NULL in a NOT NULL column');
     eat(item);
   }
 
@@ -372,7 +328,7 @@
 
     burst(item.x, item.y, p.color, item.type === 'batch' ? 28 : 14);
     popups.push({ x: item.x * C + C / 2, y: item.y * C, text: '+' + gained + (mult > 1 ? '  x' + mult : ''), color: p.color, life: 1 });
-    if (item.type === 'batch') { sfx.bonus(); flashColor = '#ffd23f'; flash = 0.25; } else sfx.eat(p.points + mult);
+    if (item.type === 'batch') { sfx.bonus(); flashColor = '#ffd25a'; flash = 0.25; } else sfx.eat(p.points + mult);
 
     if (item.type !== 'batch') {
       spawn(randomRegular());
@@ -384,7 +340,7 @@
     if (newLayer !== layerIdx) {
       layerIdx = newLayer;
       stepMs = speedFor(layerIdx);
-      banner = { text: 'PROMOTED TO ' + LAYERS[layerIdx].name, sub: layerIdx === 3 ? 'your data is now serving dashboards' : 'speed up · more NULLs incoming', life: 1 };
+      banner = { text: 'Refined into ' + LAYERS[layerIdx].name, sub: layerIdx === 3 ? 'Your data now answers questions' : 'Faster now, and watch for NULLs', life: 1 };
       ring(snake[0].x, snake[0].y, LAYERS[layerIdx].glow);
       sfx.layer();
       flashColor = LAYERS[layerIdx].glow; flash = 0.35;
@@ -395,6 +351,7 @@
 
   function die(title, reason) {
     state = 'over';
+    banner = null; popups = [];
     deathReason = { title, reason };
     endedAt = now();
     shake = reduceMotion ? 0 : 14;
@@ -424,20 +381,37 @@
   }
 
   // ---------- drawing ----------
-  let bgCanvas = null;
-  function buildBackground() {
-    const dpr = canvas.width / LOGICAL;
-    bgCanvas = document.createElement('canvas');
-    bgCanvas.width = canvas.width; bgCanvas.height = canvas.height;
-    const b = bgCanvas.getContext('2d');
-    b.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const g = b.createRadialGradient(LOGICAL / 2, LOGICAL / 2, 40, LOGICAL / 2, LOGICAL / 2, LOGICAL * 0.75);
-    g.addColorStop(0, '#0e131b'); g.addColorStop(1, '#080b10');
-    b.fillStyle = g; b.fillRect(0, 0, LOGICAL, LOGICAL);
-    for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) {
-      b.fillStyle = '#121821';
-      rr(b, x * C + 3, y * C + 3, C - 6, C - 6, 4); b.fill();
+const floor = new Image(); floor.src = 'field.png';
+  const crops = new Image(); crops.src = 'crops.png';
+  const CROP = { csv: 0, json: 1, api: 2, batch: 3, nul: 4 };
+  const night = document.createElement('canvas'); night.width = night.height = 300;
+  const nctx = night.getContext('2d');
+  function buildBackground() { ctx.imageSmoothingEnabled = false; }
+
+  function pool(c, x, y, r, col, a) {
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    for (let i = 0; i <= 6; i++) { const k = i / 6; g.addColorStop(k, col + Math.round(255 * a * Math.pow(1 - k, 2.2)).toString(16).padStart(2, '0')); }
+    c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+
+  // The clearing is dark. The serpent and the crystals are what lights it.
+  function drawForest(t) {
+    ctx.fillStyle = '#7a4a42'; ctx.fillRect(0, 0, LOGICAL, LOGICAL);
+    if (floor.complete && floor.naturalWidth) ctx.drawImage(floor, 0, 0, LOGICAL, LOGICAL);
+    const on = state !== 'title', L = LAYERS[layerIdx], breathe = 1 + Math.sin(t / 900) * .04;
+    nctx.globalCompositeOperation = 'source-over'; nctx.clearRect(0, 0, 300, 300);
+    nctx.fillStyle = on ? 'rgba(28,22,62,.62)' : 'rgba(28,22,62,.3)'; nctx.fillRect(0, 0, 300, 300);
+    nctx.globalCompositeOperation = 'destination-out';
+    if (on) {
+      snake.forEach((p, i) => { if (i % 2 === 0) pool(nctx, (p.x + .5) * C / 2, (p.y + .5) * C / 2, (i ? 46 : 84) * breathe, '#000000', i ? .3 : .85); });
+      items.forEach(i => pool(nctx, (i.x + .5) * C / 2, (i.y + .5) * C / 2, 36 * breathe, '#000000', .7));
     }
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(night, 0, 0, LOGICAL, LOGICAL); ctx.imageSmoothingEnabled = false;
+    if (!on) return;
+    ctx.globalCompositeOperation = 'lighter';
+    pool(ctx, (snake[0].x + .5) * C, (snake[0].y + .5) * C, 150 * breathe, L.glow, .3);
+    items.forEach(i => pool(ctx, (i.x + .5) * C, (i.y + .5) * C, 62 * breathe, PACKETS[i.type].color, .38));
+    ctx.globalCompositeOperation = 'source-over';
   }
 
   function rr(c, x, y, w, h, r) {
@@ -458,19 +432,13 @@
     return `rgb(${r},${g},${bl})`;
   }
 
-  function drawAmbient(t) {
-    if (ambient.length < 26 && Math.random() < 0.15) {
-      ambient.push({ x: Math.floor(Math.random() * N), y: Math.floor(Math.random() * N), born: t, life: 1800 + Math.random() * 2200,
-                     c: ['#0e4429', '#006d32', '#26a641'][Math.floor(Math.random() * 3)] });
+const flies = Array.from({ length: 16 }, () => [Math.random() * LOGICAL, Math.random() * LOGICAL, Math.random() * 6.28, .6 + Math.random()]);
+  function drawFireflies(t) {
+    for (const [x, y, a, v] of flies) {
+      const k = Math.max(0, Math.sin(t / 1400 * v + a)), px = x + Math.sin(t / 2600 * v + a) * 26, py = y + Math.cos(t / 3100 * v + a) * 18;
+      ctx.globalCompositeOperation = 'lighter'; pool(ctx, px, py, 13, '#d6ff82', .4 * k); ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = k; ctx.fillStyle = '#faffc8'; ctx.fillRect(Math.round(px / 3) * 3, Math.round(py / 3) * 3, 3, 3); ctx.globalAlpha = 1;
     }
-    for (let i = ambient.length - 1; i >= 0; i--) {
-      const a = ambient[i], k = (t - a.born) / a.life;
-      if (k >= 1) { ambient.splice(i, 1); continue; }
-      ctx.globalAlpha = Math.sin(k * Math.PI) * (state === 'running' ? 0.35 : 0.8);
-      ctx.fillStyle = a.c;
-      rr(ctx, a.x * C + 3, a.y * C + 3, C - 6, C - 6, 4); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
   }
 
   function drawItems(t) {
@@ -493,66 +461,37 @@
       }
       const cx = it.x * C + C / 2, cy = it.y * C + C / 2;
       ctx.globalAlpha = alpha;
-      ctx.shadowColor = p.color; ctx.shadowBlur = it.type === 'batch' ? 22 : 14;
-      ctx.fillStyle = p.color;
-      rr(ctx, cx - s / 2, cy - s / 2, s, s, 5); ctx.fill();
-      ctx.shadowBlur = 0;
-      if (it.type === 'nul') {           // glitch slices
-        ctx.fillStyle = '#05070b';
-        const gy = cy - s / 2 + ((t / 40) % s);
-        ctx.fillRect(cx - s / 2, gy, s, 2);
-      }
-      ctx.fillStyle = '#05070b';
-      ctx.font = `700 ${p.label.length > 4 ? 6 : 7.5}px "JetBrains Mono", monospace`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      if (pop > 0.9) ctx.fillText(p.label, cx, cy + 0.5);
+const hop = Math.round((1 + Math.sin(t / 220 + it.x)) * .8) * 3, z = Math.round((it.type === 'batch' ? 36 : 27) * pop);
+      ctx.fillStyle = 'rgba(42,28,50,.35)'; ctx.fillRect(Math.round(cx) - 9, Math.round(cy) + 9, 18, 3);
+      if (crops.complete) ctx.drawImage(crops, CROP[it.type] * 27, 0, 27, 27, Math.round(cx - z / 2), Math.round(cy - z / 2 - hop), z, z);
       ctx.globalAlpha = 1;
     }
     items = items.filter(i => !i.dead);
   }
 
   function drawSnake(alpha) {
-    const L = LAYERS[layerIdx];
+    const L = LAYERS[layerIdx], P = 3, q = v => Math.round(v / P) * P;          // everything snaps to 3 px art pixels
     const pts = snake.map((p, i) => {
       const from = prevSnake[i] || prevSnake[prevSnake.length - 1];
       return { x: (from.x + (p.x - from.x) * alpha) * C + C / 2, y: (from.y + (p.y - from.y) * alpha) * C + C / 2 };
     });
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-
-    // soft glow under the body
-    ctx.globalAlpha = 0.35;
-    ctx.strokeStyle = L.glow; ctx.lineWidth = C * 0.95;
-    ctx.shadowColor = L.glow; ctx.shadowBlur = 18;
-    ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.stroke();
-    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
-
-    // body: gradient from tail to head, drawn tail first
-    for (let i = pts.length - 1; i > 0; i--) {
-      const k = i / (pts.length - 1);
-      ctx.strokeStyle = mix(L.head, L.tail, k);
-      ctx.lineWidth = C * (0.74 - k * 0.22);
-      ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[i - 1].x, pts[i - 1].y); ctx.stroke();
+    const dots = [];
+    for (let i = pts.length - 1; i > 0; i--) for (let k = 0; k < 8; k++) {
+      const u = k / 8, j = i - u;
+      dots.push([q(pts[i].x + (pts[i - 1].x - pts[i].x) * u), q(pts[i].y + (pts[i - 1].y - pts[i].y) * u), j < pts.length * .75 ? 6 : 3, Math.floor(j * 2) % 2]);
     }
-    // data "flowing" through the pipe
-    const t = now();
-    ctx.fillStyle = 'rgba(255,255,255,.55)';
-    for (let i = 1; i < pts.length; i++) {
-      if ((i + Math.floor(t / 90)) % 4 !== 0) continue;
-      ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, 1.6, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // head
-    const h = pts[0];
-    ctx.shadowColor = L.glow; ctx.shadowBlur = 16;
+    const h = { x: q(pts[0].x), y: q(pts[0].y) };
+    ctx.fillStyle = '#2a2c45';
+    for (const [x, y, r] of dots) { ctx.fillRect(x - r - P, y - r, 2 * r + 3 * P, 2 * r + P); ctx.fillRect(x - r, y - r - P, 2 * r + P, 2 * r + 3 * P); }
+    const mid = mix(L.head, L.tail, .3), dark = mix(L.head, L.tail, .62);
+    for (const [x, y, r, s] of dots) { ctx.fillStyle = s ? mid : dark; ctx.fillRect(x - r, y - r, 2 * r + P, 2 * r + P); }
     ctx.fillStyle = L.head;
-    ctx.beginPath(); ctx.arc(h.x, h.y, C * 0.46, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0;
-    const ex = dir.x, ey = dir.y, px = -ey, py = ex;
-    ctx.fillStyle = '#05070b';
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.arc(h.x + ex * 4 + px * 5 * s, h.y + ey * 4 + py * 5 * s, 2.6, 0, Math.PI * 2);
-      ctx.fill();
+    for (const [x, y, r] of dots) if (r > 3) ctx.fillRect(x - r, y - r, P, P);
+    ctx.fillStyle = '#2a2c45'; ctx.fillRect(h.x - 12, h.y - 9, 27, 21); ctx.fillRect(h.x - 9, h.y - 12, 21, 27);
+    ctx.fillStyle = mid; ctx.fillRect(h.x - 9, h.y - 9, 21, 21); ctx.fillStyle = L.head; ctx.fillRect(h.x - 9, h.y - 9, 21, 6);
+    for (const e of [-1, 1]) {
+      const x = h.x + (dir.x ? dir.x * 3 : e * 6), y = h.y + (dir.y ? dir.y * 3 : e * 6);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y - 3, 3, 3); ctx.fillStyle = '#2a2c45'; ctx.fillRect(x, y, 3, 3);
     }
   }
 
@@ -572,7 +511,7 @@
       p.life -= dt * 1.2; if (p.life <= 0) { popups.splice(i, 1); continue; }
       p.y -= dt * 40;
       ctx.globalAlpha = Math.min(p.life * 1.5, 1);
-      ctx.font = '10px "Press Start 2P", monospace';
+      ctx.font = '30px "Jersey 10"';
       ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 8;
       ctx.fillText(p.text, p.x, p.y);
       ctx.shadowBlur = 0;
@@ -588,11 +527,11 @@
         ctx.fillRect(0, LOGICAL / 2 - 46, LOGICAL, 92);
         ctx.globalAlpha = a;
         ctx.fillStyle = L.glow; ctx.fillRect(0, LOGICAL / 2 - 46, LOGICAL, 2); ctx.fillRect(0, LOGICAL / 2 + 44, LOGICAL, 2);
-        ctx.font = '18px "Press Start 2P", monospace';
+        ctx.font = '45px "Jersey 10"';
         ctx.shadowColor = L.glow; ctx.shadowBlur = 16; ctx.fillStyle = L.head;
-        ctx.fillText('▲ ' + banner.text, LOGICAL / 2, LOGICAL / 2 - 8);
+        ctx.fillText(banner.text, LOGICAL / 2, LOGICAL / 2 - 8);
         ctx.shadowBlur = 0;
-        ctx.font = '12px "JetBrains Mono", monospace'; ctx.fillStyle = '#c9d1d9';
+        ctx.font = '30px "Jersey 10"'; ctx.fillStyle = '#c9d1d9';
         ctx.fillText(banner.sub, LOGICAL / 2, LOGICAL / 2 + 22);
         ctx.globalAlpha = 1;
       }
@@ -604,7 +543,7 @@
   }
 
   function panel(lines, accent) {
-    ctx.fillStyle = 'rgba(5,7,11,.78)';
+    ctx.fillStyle = state === 'title' ? 'rgba(5,10,16,.12)' : 'rgba(5,10,16,.5)';
     ctx.fillRect(0, 0, LOGICAL, LOGICAL);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const l of lines) {
@@ -619,29 +558,28 @@
     const blink = Math.floor(t / 520) % 2 === 0;
     if (state === 'title') {
       panel([
-        { text: 'PIPELINE', y: 210, font: '34px "Press Start 2P", monospace', color: '#e6edf3', glow: '#00e5ff' },
-        { text: '_SNAKE', y: 258, font: '34px "Press Start 2P", monospace', color: '#00e5ff', glow: '#00e5ff' },
-        { text: 'BRONZE → SILVER → GOLD → SERVING', y: 312, font: '12px "JetBrains Mono", monospace', color: '#8b949e' },
-        { text: blink ? '▶  PRESS SPACE OR TAP TO RUN' : '', y: 380, font: '12px "Press Start 2P", monospace', color: '#39d353', glow: '#39d353' },
-        { text: 'HIGH SCORE  ' + best, y: 430, font: '10px "Press Start 2P", monospace', color: '#ffd23f' },
+        { text: 'Pipeline Snake', y: 230, font: '60px "Jersey 10"', color: '#e6edf3', glow: '#0a141b' },
+        { text: 'Harvest the data. Avoid the NULL bugs.', y: 290, font: '30px "Jersey 10"', color: '#b0c6c8' },
+        { text: blink ? 'Press space or tap to start' : '', y: 380, font: '30px "Jersey 10"', color: '#78dc82', glow: '#78dc82' },
+        { text: 'Best  ' + best, y: 430, font: '30px "Jersey 10"', color: '#ffd25a' },
       ]);
     } else if (state === 'paused') {
       panel([
-        { text: 'PAUSED', y: 270, font: '28px "Press Start 2P", monospace', color: '#e6edf3', glow: '#00e5ff' },
-        { text: blink ? 'press space to resume' : '', y: 322, font: '12px "JetBrains Mono", monospace', color: '#39d353' },
+        { text: 'Paused', y: 270, font: '45px "Jersey 10"', color: '#e6edf3', glow: '#0a141b' },
+        { text: blink ? 'Press space to continue' : '', y: 322, font: '30px "Jersey 10"', color: '#78dc82' },
       ]);
     } else if (state === 'over') {
       const secs = ((endedAt - startedAt) / 1000).toFixed(1);
       panel([
-        { text: 'PIPELINE FAILED', y: 170, font: '24px "Press Start 2P", monospace', color: '#ff4d6d', glow: '#ff4d6d' },
-        { text: 'exit code 1 · ' + deathReason.title, y: 214, font: '13px "JetBrains Mono", monospace', color: '#ff8fa3' },
-        { text: '> ' + deathReason.reason, y: 238, font: '12px "JetBrains Mono", monospace', color: '#8b949e' },
-        { text: 'score          ' + score, y: 292, font: '13px "JetBrains Mono", monospace' },
-        { text: 'rows ingested  ' + rows, y: 316, font: '13px "JetBrains Mono", monospace' },
-        { text: 'highest layer  ' + LAYERS[layerIdx].name, y: 340, font: '13px "JetBrains Mono", monospace', color: LAYERS[layerIdx].glow },
-        { text: 'runtime        ' + secs + 's', y: 364, font: '13px "JetBrains Mono", monospace' },
-        { text: deathReason.record ? '★ NEW HIGH SCORE ★' : '', y: 412, font: '12px "Press Start 2P", monospace', color: '#ffd23f', glow: '#ffd23f' },
-        { text: blink ? '↻  PRESS SPACE TO RERUN' : '', y: 456, font: '11px "Press Start 2P", monospace', color: '#39d353', glow: '#39d353' },
+        { text: 'The pipeline broke', y: 170, font: '45px "Jersey 10"', color: '#ff4d6d', glow: '#ff4d6d' },
+        { text: deathReason.title, y: 214, font: '30px "Jersey 10"', color: '#ff8fa3' },
+        { text: deathReason.reason, y: 246, font: '30px "Jersey 10"', color: '#b0c6c8' },
+        { text: 'Score  ' + score, y: 292, font: '30px "Jersey 10"' },
+        { text: 'Rows  ' + rows, y: 324, font: '30px "Jersey 10"' },
+        { text: 'Reached  ' + LAYERS[layerIdx].name, y: 356, font: '30px "Jersey 10"', color: LAYERS[layerIdx].glow },
+        { text: 'Time  ' + secs + 's', y: 388, font: '30px "Jersey 10"' },
+        { text: deathReason.record ? 'New best!' : '', y: 430, font: '30px "Jersey 10"', color: '#ffd25a', glow: '#ffd25a' },
+        { text: blink ? 'Press space to try again' : '', y: 480, font: '30px "Jersey 10"', color: '#78dc82', glow: '#78dc82' },
       ]);
     }
   }
@@ -665,8 +603,8 @@
       ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
       shake = Math.max(0, shake - dt * 40);
     }
-    ctx.drawImage(bgCanvas, 0, 0, LOGICAL, LOGICAL);
-    drawAmbient(t);
+    drawForest(t);
+    drawFireflies(t);
     if (state !== 'title') {
       drawItems(t);
       const alpha = state === 'running' ? Math.min(stepAcc / stepMs, 1) : 1;

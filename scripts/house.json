@@ -1,0 +1,20 @@
+{
+  "tools": [
+    {"logo": "python", "name": "Python"},
+    {"logo": "postgresql", "name": "PostgreSQL"},
+    {"logo": "dbt", "name": "dbt"},
+    {"logo": "pandas", "name": "pandas"},
+    {"logo": "pytest", "name": "pytest"},
+    {"logo": "microsoftsqlserver", "name": "SQL Server"},
+    {"logo": "git", "name": "Git"}
+  ],
+  "next": [
+    {"logo": "apachespark", "name": "PySpark"},
+    {"logo": "databricks", "name": "Databricks"},
+    {"logo": "apacheairflow", "name": "Airflow"},
+    {"logo": "apachekafka", "name": "Kafka"},
+    {"logo": "amazonwebservices", "name": "AWS"},
+    {"logo": "docker", "name": "Docker"},
+    {"logo": "powerbi", "name": "Power BI"}
+  ]
+}

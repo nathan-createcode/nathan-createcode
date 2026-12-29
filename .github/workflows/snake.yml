@@ -1,4 +1,4 @@
-name: Generate pipeline snake
+name: Light the hallway
 
 on:
   schedule:
@@ -9,7 +9,7 @@ on:
       - main
     paths:
       - ".github/workflows/snake.yml"
-      - ".github/scripts/frame_snake.py"
+      - "scripts/**"
 
 permissions:
   contents: write
@@ -19,25 +19,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  generate:
+  draw:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check out the repo (for the frame script)
+      - name: Check out the repo
         uses: actions/checkout@v4
 
-      - name: Generate the raw snake from the contribution graph
-        uses: Platane/snk/svg-only@v3
-        with:
-          github_user_name: ${{ github.repository_owner }}
-          # empty cell, then 4 contribution levels (GitHub greens); cyan snake
-          outputs: |
-            dist/snake-raw.svg?color_snake=#00e5ff&color_dots=#161b22,#0e4429,#006d32,#26a641,#39d353
+      - name: Install the drawing libraries
+        run: pip install pillow numpy
 
-      - name: Wrap it in the retro terminal frame
-        run: python3 .github/scripts/frame_snake.py dist/snake-raw.svg dist/pipeline-snake.svg "${{ github.repository_owner }}"
+      - name: Draw my real contribution graph as lamps
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/hallway.py "${{ github.repository_owner }}" dist/my-year.webp
 
-      - name: Publish the SVGs to the output branch
+      - name: Publish it to the output branch
         uses: crazy-max/ghaction-github-pages@v4
         with:
           target_branch: output
