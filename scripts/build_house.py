@@ -467,9 +467,9 @@ def helper(hair, top, facing="front", **k):
 
 
 def taps():
-    """Gold is a beginning: one supply, many uses."""
-    w = Floor(232, "Everyone gets a tap", ("Gold is not the end. Every team takes the same", "clean water and turns it into something new."), "blue", 78, 19, None)
-    BLUE = ("3f95bd", "6cc6dc", "eafcff")
+    """One clean supply. It stays gold all the way; only the use changes."""
+    w = Floor(232, "Everyone gets a tap", ("The gold water is clean and ready to use.", "Each team uses it for its own kind of work."), "blue", 78, 19, None)
+    G0, G1, G2 = (H(c) for c in GOLD)
     xs = (44, 105, 166, 227)
     w.pipe([(PX, -8), (PX, 62), (24, 62)], GOLD)
     cap = Spr(8, 15)                                           # the main ends in a bolted cap, not an open mouth
@@ -478,46 +478,104 @@ def taps():
     cap.px(2, 5, STEEL[0]); cap.px(2, 9, STEEL[0])
     w.put(cap.outline(), 19, 70, "none")
     for x in xs:
-        w.pipe([(x, 67), (x, 112)], BLUE, rings=False).valve(x, 78, "red")
+        w.pipe([(x, 67), (x, 108)], GOLD, rings=False).valve(x, 78, "red")
     base = 150
-    # 1. a second filter for drinking
-    f = Spr(34, 42)
-    f.rect(7, 1, 20, 24, GLASS[2]); f.rect(7, 1, 20, 3, STEEL[3]); f.rect(7, 22, 20, 3, STEEL[1]); f.rect(9, 5, 16, 8, H("d8ccb0")); f.rect(9, 13, 16, 3, H("5b5a68")); f.rect(9, 16, 16, 6, H("6cc6dc")); f.rect(9, 4, 2, 18, (255, 255, 255))
-    f.rect(1, 25, 32, 4, WOOD[4]); f.rect(1, 28, 32, 2, WOOD[1]); f.rect(4, 30, 3, 11, WOOD[2]); f.rect(27, 30, 3, 11, WOOD[2]); f.rect(28, 20, 4, 5, GLASS[2]); f.rect(28, 22, 4, 3, H("6cc6dc"))
-    w.put(f.outline(), xs[0] - 17, base)
-    # 2. kitchen
-    k = Spr(46, 40)
-    k.rect(1, 12, 44, 8, STONE[3]); k.rect(1, 12, 44, 1, STONE[4]); k.rect(1, 20, 44, 19, ROOF["teal"][2]); k.rect(1, 20, 44, 1, ROOF["teal"][0]); k.rect(22, 21, 1, 18, ROOF["teal"][0]); k.rect(19, 28, 2, 3, CREAM[3]); k.rect(25, 28, 2, 3, CREAM[3])
-    k.rect(14, 13, 18, 6, STEEL[1]); k.rect(15, 14, 16, 4, H("6cc6dc"))
-    k.rect(33, 4, 11, 9, ROOF["red"][2]); k.rect(33, 4, 11, 1, ROOF["red"][3]); k.rect(34, 2, 9, 2, STEEL[2]); k.rect(3, 9, 8, 4, CREAM[3])
-    w.put(k.outline(), xs[1] - 23, base)
-    # 3. bath
-    b = Spr(50, 30)
-    b.rect(3, 9, 44, 17, CREAM[3]); b.rect(1, 7, 48, 4, (255, 255, 255)); b.rect(5, 8, 40, 3, H("6cc6dc")); b.rect(3, 23, 44, 3, CREAM[1]); b.rect(6, 26, 4, 3, H("ffd65c")); b.rect(40, 26, 4, 3, H("ffd65c"))
-    for x, y, r in ((12, 6, 3), (18, 5, 4), (25, 6, 3), (32, 5, 4), (38, 7, 3)):
-        b.ell(x, y, r, r - .5, H("eaf8ff"))
-    w.put(b.outline(), xs[2] - 25, base)
-    # 4. planter
-    q = Spr(48, 34)
-    for i, x in enumerate((8, 18, 29, 39)):
-        t = bush(5, "green", i + 3, (H("e8604f"), H("ffd65c"), None, H("f7a8b8"))[i]); q.put(t, x - t.w // 2, 2 + i % 2 * 2)
-    q.rect(1, 17, 46, 4, H("7a4a42")); q.rect(1, 20, 46, 13, WOOD[2]); q.rect(1, 20, 46, 1, WOOD[4]); q.rect(1, 26, 46, 1, WOOD[1]); q.rect(1, 31, 46, 2, WOOD[1])
-    w.put(q.outline(), xs[3] - 24, base)
+    def fill(s, x, y, w_, h_):                                 # gold water behind glass
+        s.rect(x, y, w_, h_, G1); s.rect(x, y, w_, 1, G2); s.rect(x + w_ - 1, y, 1, h_, G0)
+    # 1. training: the same water, and each plant has learned to grow a little more
+    q = Spr(50, 48)
+    LEAF = [H(c) for c in ("1f5a3c", "2f8a4e", "57b85e", "a6e07a")]
+    def leaf(x, y, r):
+        q.ell(x, y, r, r - .4, LEAF[0]); q.ell(x - .5, y - .7, r - .8, r - 1.2, LEAF[1]); q.ell(x - 1, y - 1.3, max(r - 2.2, .8), max(r - 2.6, .7), LEAF[2])
+    q.rect(5, 27, 1, 5, LEAF[1]); q.rect(2, 26, 3, 2, LEAF[2]); q.rect(6, 25, 3, 2, LEAF[3])                       # a sprout
+    q.rect(15, 21, 2, 11, H("6b8a3c")); leaf(13, 24, 3); leaf(19, 23, 2.8); leaf(16, 18, 4)                         # a young plant
+    q.rect(39, 18, 3, 14, WOOD[1]); q.rect(39, 18, 1, 14, WOOD[3]); leaf(35, 16, 5); leaf(45, 16, 4.4); leaf(40, 9, 7.4)   # a small tree
+    for x, y in ((36, 9), (43, 12), (41, 5), (33, 17), (46, 17)):
+        q.rect(x, y, 2, 2, H("f0625a")); q.px(x, y, H("ffc0a8"))
+    q.rect(1, 31, 48, 4, H("4e3230")); q.rect(1, 31, 48, 1, H("7a4a42")); q.rect(20, 31, 11, 2, G1); q.rect(22, 31, 6, 1, G2)
+    q.rect(1, 34, 48, 13, H("b8654a")); q.rect(1, 34, 48, 2, H("e09068")); q.rect(1, 45, 48, 2, H("7d3f38"))
+    w.put(q.outline(), xs[0] - 25, base)
+    # 2. finance: measured out, so the water draws its own bar chart
+    k = Spr(50, 47)
+    k.rect(3, 1, 44, 5, STEEL[2]); k.rect(3, 1, 44, 1, STEEL[4]); k.rect(3, 5, 44, 1, STEEL[0]); k.rect(5, 3, 40, 1, G1)   # shares the water out
+    for i, lv in enumerate((8, 14, 20, 27)):
+        x = 4 + i * 11
+        k.rect(x + 3, 6, 3, 2, STEEL[1])
+        k.rect(x, 9, 9, 31, H("33415e")); k.rect(x, 9, 9, 1, GLASS[2]); k.rect(x, 9, 1, 31, GLASS[2]); k.rect(x + 8, 9, 1, 31, GLASS[1])
+        fill(k, x + 1, 40 - lv, 7, lv)
+        for y in range(14, 40, 5):
+            k.rect(x + 5, y, 3, 1, CREAM[3])
+        k.rect(x + 2, 11, 1, 26, (255, 255, 255) if i == 3 else H("dfe8f4"))
+    k.rect(1, 40, 48, 3, WOOD[4]); k.rect(1, 42, 48, 2, WOOD[1]); k.rect(4, 44, 4, 3, WOOD[2]); k.rect(42, 44, 4, 3, WOOD[2])
+    w.put(k.outline(), xs[1] - 25, base)
+    # 3. operations: the water is over the red line, so the lamp is on
+    def watch(t):
+        u = .5 - .5 * np.cos(TAU * t)
+        lv = int(round(24 + 3 * u))
+        b = Spr(50, 52)
+        b.rect(5, 12, 30, 34, H("33415e")); fill(b, 7, 45 - lv, 26, lv)
+        b.rect(5, 12, 2, 34, GLASS[2]); b.rect(33, 12, 2, 34, GLASS[1]); b.rect(9, 15, 2, 26, H("dfe8f4")); b.rect(4, 10, 32, 2, STEEL[3]); b.rect(17, 9, 6, 3, STEEL[1])
+        for x in range(7, 33, 4):
+            b.rect(x, 24, 3, 2, H("ff5a4e")); b.lit[24:26, x:x + 3] = H("ff5a4e")
+        b.rect(3, 45, 34, 4, STEEL[2]); b.rect(3, 45, 34, 1, STEEL[4]); b.rect(5, 49, 4, 2, STEEL[0]); b.rect(31, 49, 4, 2, STEEL[0])
+        b.rect(41, 21, 2, 28, STEEL[3]); b.rect(38, 48, 8, 3, STEEL[1]); b.rect(35, 24, 6, 2, STEEL[2])                 # lamp post, wired to the line
+        b.rect(38, 18, 8, 3, STEEL[1]); on, rays = True, int(t * 40) % 10 < 6
+        b.rect(39, 11, 6, 7, H("ff5a4e") if on else H("7d3038")); b.rect(40, 10, 4, 1, H("ff8a78") if on else H("7d3038")); b.rect(40, 12, 1, 3, H("ffe0d0") if on else H("b05a58"))
+        b.outline()
+        if on:
+            b.lit[10:18, 39:45] = b.a[10:18, 39:45, :3]
+            for x0, y0, w_, h_ in () if not rays else ((35, 13, 2, 1), (47, 13, 2, 1), (41, 6, 1, 2), (37, 8, 1, 1), (46, 8, 1, 1)):
+                b.rect(x0, y0, w_, h_, H("ff9a80")); b.lit[y0:y0 + h_, x0:x0 + w_] = H("ff9a80")
+        return b, xs[2] - 20, base
+    w.actor(watch)
+    w.shadow |= ((w.xx - xs[2] - 4) / 24.) ** 2 + ((w.yy - base + 1) / 6.) ** 2 < 1
+    w.light(xs[2] + 22, base - 38, 30, (1.0, .36, .3), .7, .05, 1.2)
+    # 4. marketing: an advert everybody knows, with glass letters that fill with gold
+    SALE = (("..########", ".#########", "###.......", "###.......", "###.......", "#########.", "##########", ".#########", ".......###", ".......###", ".......###", "#########.", "########.."),
+            ("...####...", "..######..", ".###..###.", "###....###", "###....###", "###....###", "##########", "##########", "###....###", "###....###", "###....###", "###....###", "###....###"),
+            ("###......", "###......", "###......", "###......", "###......", "###......", "###......", "###......", "###......", "###......", "#########", "#########", "#########"),
+            ("#########", "#########", "###......", "###......", "###......", "########.", "########.", "###......", "###......", "###......", "#########", "#########", "#########"))
+    tube = [(x + dx, y) for dx, rows in zip((0, 12, 24, 35), SALE) for y, row in enumerate(rows) for x, v in enumerate(row) if v == "#"]
+    def advert(t):
+        q = Spr(56, 47)
+        for x in (9, 43):                                       # legs
+            q.rect(x, 32, 4, 13, WOOD[2]); q.rect(x, 32, 1, 13, WOOD[4]); q.rect(x - 2, 44, 8, 2, WOOD[1])
+        q.rect(1, 5, 54, 29, WOOD[3]); q.rect(1, 5, 54, 1, WOOD[4]); q.rect(1, 32, 54, 2, WOOD[1])
+        q.rect(3, 7, 50, 25, H("b23a48")); q.rect(3, 7, 50, 2, H("8c2b3c")); q.rect(4, 8, 48, 1, H("d9606a"))
+        q.rect(16, 1, 24, 4, STEEL[2]); q.rect(16, 1, 24, 1, STEEL[4]); q.rect(18, 3, 20, 1, G1)      # shares the water out
+        u = 1 if t < .45 else 1 - (t - .45) / .1 * .8 if t < .55 else .2 + (t - .55) / .4 * .8 if t < .95 else 1
+        top = 13 - int(round(13 * u))
+        pts = {(x + 6, y + 14) for x, y in tube}
+        for x, y in pts:                                        # clear glass round every letter
+            for X, Y in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if (X, Y) not in pts:
+                    q.px(X, Y, H("f4dfe0"))
+        for x, y in pts:
+            k = y - 14
+            q.px(x, y, H("5c2036") if k < top else G2 if k == top or (x, y - 1) not in pts else G0 if (x, y + 1) not in pts else G1)
+        return q.outline(), xs[3] - 28, base
+    w.actor(advert)
+    w.shadow |= ((w.xx - xs[3] - 2) / 27.) ** 2 + ((w.yy - base + 1) / 5.) ** 2 < 1
     people = (helper(("23233a", "3a3450", "5c5478"), ("e0dcd0", "fdf6e0", "ffffff"), "back"), helper(("6b3a33", "9a5a44", "c98a62"), ("a8455a", "e07a80", "f8b0a8"), "back"),
               helper(("8a5a24", "d09a48", "f4cf86"), ("3f7a6a", "5fae94", "9ad8bc"), "back"), helper(("2c2233", "46344e", "6a5078"), ("7a5a1c", "c99a34", "f0cf70"), "back"))
     for x, s, team, use in zip(xs, people, ("ML/AI engineer", "Finance", "Operations", "Marketing"), ("training data", "reports", "alerts", "campaigns")):
         w.actor(still(s, x - 7, 178))
-        l = plate(team, H("9fe6f5")); w.put(l, max(X0 + 1, x - l.w // 2) + 4 * (x == xs[1]), 196, "none", z=300)
+        l = plate(team, H("ffd98a")); w.put(l, max(X0 + 1, x - l.w // 2) + 4 * (x == xs[1]), 196, "none", z=300)
         l = plate(use); w.put(l, x - l.w // 2 + {xs[0]: 6, xs[1]: 4}.get(x, 0), 207, "none", z=301)
         w.light(x, 128, 58, WARM, .95, .03, .6)
     w.actor(still(me(), 120, 230)).actor(kitty(140, 230))
 
-    def stream(f, em, t):                                       # water keeps running into every use
-        for x in xs:
-            y1 = 120 if x != xs[0] else 109
-            for y in range(112, y1 + (6 if x in xs[1:3] else 0)):
-                if (y - int(t * 48)) % 6 < 4:
-                    f[y, x - 1:x + 2] = H("d8f6ff"); w_ = f
+    def stream(f, em, t):                                       # gold keeps running into every use
+        u = .5 - .5 * np.cos(TAU * t)
+        for x, y1 in zip(xs, (base - 17, 106, base - 7 - int(round(24 + 3 * u)), 106)):
+            for y in range(109, y1):
+                if w.z[y, x] == 0 or x in (xs[0], xs[2], xs[3]):
+                    f[y, x - 1:x + 2] = G2 if (y - int(round(t * 40)) * 2) % 8 < 5 else G1
+        r = np.random.RandomState(4)
+        for i in range(6):                                      # drops landing on the soil
+            v = (t * 4 + r.rand()) % 1
+            if v < .5:
+                f[base - 17 - int(v * 6), xs[0] + r.choice([-1, 1]) * (2 + int(v * 8))] = G2
     w.fx.append(stream)
     save_room(f"{OUT}/9-taps.webp", w, 40, 120)
 
